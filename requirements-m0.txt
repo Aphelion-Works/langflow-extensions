@@ -1,0 +1,8 @@
+# Target-version test environment for Milestone 0.
+# This is not the Desktop install. The Mac venv is ~/.langflow/.langflow-venv.
+lfx==1.13.5
+langflow==1.13.5
+langflow-base==1.13.5
+langchain-openai==1.4.1
+pytest==9.2.0
+build==1.6.1
