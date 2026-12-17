@@ -1,0 +1,64 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install pytest
+        run: python -m pip install --upgrade pip pytest
+      - name: Unit and mock tests
+        run: python -m pytest -q
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build the wheel and check its contents
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build packages/lfx-agent-skills
+          python - <<'PY'
+          import zipfile
+          from pathlib import Path
+          wheels = list(Path("packages/lfx-agent-skills/dist").glob("lfx_agent_skills-*.whl"))
+          assert len(wheels) == 1, wheels
+          with zipfile.ZipFile(wheels[0]) as archive:
+              names = archive.namelist()
+          assert any(name.endswith("lfx_agent_skills/extension.json") for name in names)
+          assert any(name.endswith("components/github_agent_skills/skills_catalog.py") for name in names)
+          print(wheels[0].name)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lfx-agent-skills-dist
+          path: packages/lfx-agent-skills/dist/*
+
+  tool-schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install lfx 1.13.5 and the skills package
+        run: |
+          python -m pip install --upgrade pip pytest
+          python -m pip install "lfx==1.13.5"
+          python -m pip install --no-deps packages/lfx-agent-skills
+      - name: Tool schema tests
+        run: python -m pytest tests/integration/test_tool_schema.py -q
