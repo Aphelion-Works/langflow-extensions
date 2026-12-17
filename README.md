@@ -1,1 +1,7 @@
 # langflow-extensions
+
+Requirements: [docs/Langflow_Extensions_Project_Brief.md](docs/Langflow_Extensions_Project_Brief.md).
+
+Milestone 0 compatibility notes: [docs/milestone-0-compatibility.md](docs/milestone-0-compatibility.md).
+
+Milestone 0 spike: [packages/lfx-m0-spike](packages/lfx-m0-spike/README.md). The wheel is installed in the Desktop venv. UI confirmation is pending.
