@@ -53,6 +53,7 @@ def test_manifest_sets_provider_id_and_display_name() -> None:
     assert provider.name == CANONICAL_NAME
     assert provider.provider_id == PROVIDER_ID
     assert provider.display_name == DISPLAY_NAME
+    assert provider.live is True
     assert provider.display_name != provider.name
     assert provider.provider_id != provider.name
     assert provider.name != "OpenAI Compatible"
@@ -135,6 +136,7 @@ def test_committed_wheel_entry_point(tmp_path: Path) -> None:
                 "assert provider.name == 'M0 Compat Spike'",
                 "assert provider.provider_id == 'local.m0.spike'",
                 "assert provider.display_name == 'M0 Display Label'",
+                "assert provider.live is True",
                 "assert provider.name != 'OpenAI Compatible'",
             ]
         ),

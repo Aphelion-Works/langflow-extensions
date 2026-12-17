@@ -20,7 +20,8 @@
           "model_param": "model"
         }
       },
-      "api_key_required": false
+      "api_key_required": false,
+      "live": true
     }
   ]
 }
