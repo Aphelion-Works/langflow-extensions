@@ -1,0 +1,13 @@
+version: 2
+
+# A new version waits a week before it is proposed: a release published to do harm is usually withdrawn within days.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
