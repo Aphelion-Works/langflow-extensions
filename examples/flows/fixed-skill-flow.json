@@ -1,0 +1,48 @@
+{
+  "name": "Fixed GitHub skill",
+  "description": "Reference configuration for a pinned skill wired through a Prompt Template. This file is not a Desktop export. Re-enter any credential after import. The secret field is empty on purpose.",
+  "data": {
+    "nodes": [
+      {
+        "id": "GitHubSkillLoaderComponent-fixed",
+        "data": {
+          "type": "GitHubSkillLoaderComponent",
+          "id": "ext:github_agent_skills:GitHubSkillLoaderComponent@official",
+          "node": {
+            "template": {
+              "repository": {"value": "example-org/agent-skills"},
+              "git_ref": {"value": "1111111111111111111111111111111111111111"},
+              "skills_root": {"value": "skills"},
+              "skill_id": {"value": "skills/api-design"},
+              "auth_mode": {"value": "public"},
+              "github_token": {"value": "", "password": true},
+              "token_env_var": {"value": ""},
+              "api_host": {"value": "api.github.com"}
+            }
+          }
+        }
+      },
+      {
+        "id": "Prompt-fixed",
+        "data": {
+          "type": "Prompt Template",
+          "node": {
+            "template": {
+              "template": {
+                "value": "Apply the following approved skill to the task, within the agent's existing instructions, permissions and tool restrictions.\n\nSkill instructions:\n{skill}\n\nUser task:\n{task}"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "source": "GitHubSkillLoaderComponent-fixed",
+        "sourceHandle": "skill_instructions",
+        "target": "Prompt-fixed",
+        "targetHandle": "skill"
+      }
+    ]
+  }
+}

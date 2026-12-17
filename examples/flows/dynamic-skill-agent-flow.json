@@ -1,0 +1,110 @@
+{
+  "name": "Dynamic GitHub skills",
+  "description": "Reference configuration for Tool Mode. Connect each Toolset to the Agent Tools port. Repository settings stay on the components. This file is not a Desktop export and contains no token.",
+  "data": {
+    "nodes": [
+      {
+        "id": "GitHubSkillsCatalogComponent-dynamic",
+        "data": {
+          "type": "GitHubSkillsCatalogComponent",
+          "id": "ext:github_agent_skills:GitHubSkillsCatalogComponent@official",
+          "node": {
+            "template": {
+              "repository": {"value": "example-org/agent-skills"},
+              "git_ref": {"value": "1111111111111111111111111111111111111111"},
+              "skills_root": {"value": "skills"},
+              "auth_mode": {"value": "token"},
+              "github_token": {"value": "", "password": true},
+              "token_env_var": {"value": "GITHUB_SKILLS_TOKEN"},
+              "api_host": {"value": "api.github.com"},
+              "tool_mode": {"value": true}
+            }
+          }
+        }
+      },
+      {
+        "id": "GitHubSkillLoaderComponent-dynamic",
+        "data": {
+          "type": "GitHubSkillLoaderComponent",
+          "id": "ext:github_agent_skills:GitHubSkillLoaderComponent@official",
+          "node": {
+            "template": {
+              "repository": {"value": "example-org/agent-skills"},
+              "git_ref": {"value": "1111111111111111111111111111111111111111"},
+              "skills_root": {"value": "skills"},
+              "auth_mode": {"value": "token"},
+              "github_token": {"value": "", "password": true},
+              "token_env_var": {"value": "GITHUB_SKILLS_TOKEN"},
+              "api_host": {"value": "api.github.com"},
+              "tool_mode": {"value": true}
+            }
+          }
+        }
+      },
+      {
+        "id": "GitHubSkillReferenceComponent-dynamic",
+        "data": {
+          "type": "GitHubSkillReferenceComponent",
+          "id": "ext:github_agent_skills:GitHubSkillReferenceComponent@official",
+          "node": {
+            "template": {
+              "repository": {"value": "example-org/agent-skills"},
+              "git_ref": {"value": "1111111111111111111111111111111111111111"},
+              "skills_root": {"value": "skills"},
+              "auth_mode": {"value": "token"},
+              "github_token": {"value": "", "password": true},
+              "token_env_var": {"value": "GITHUB_SKILLS_TOKEN"},
+              "api_host": {"value": "api.github.com"},
+              "tool_mode": {"value": true}
+            }
+          }
+        }
+      },
+      {
+        "id": "GitHubSkillVersionComponent-dynamic",
+        "data": {
+          "type": "GitHubSkillVersionComponent",
+          "id": "ext:github_agent_skills:GitHubSkillVersionComponent@official",
+          "node": {
+            "template": {
+              "repository": {"value": "example-org/agent-skills"},
+              "git_ref": {"value": "1111111111111111111111111111111111111111"},
+              "skills_root": {"value": "skills"},
+              "auth_mode": {"value": "token"},
+              "github_token": {"value": "", "password": true},
+              "token_env_var": {"value": "GITHUB_SKILLS_TOKEN"},
+              "api_host": {"value": "api.github.com"},
+              "tool_mode": {"value": true}
+            }
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "source": "GitHubSkillsCatalogComponent-dynamic",
+        "sourceHandle": "component_as_tool",
+        "target": "Agent-dynamic",
+        "targetHandle": "tools"
+      },
+      {
+        "source": "GitHubSkillLoaderComponent-dynamic",
+        "sourceHandle": "component_as_tool",
+        "target": "Agent-dynamic",
+        "targetHandle": "tools"
+      },
+      {
+        "source": "GitHubSkillReferenceComponent-dynamic",
+        "sourceHandle": "component_as_tool",
+        "target": "Agent-dynamic",
+        "targetHandle": "tools"
+      },
+      {
+        "source": "GitHubSkillVersionComponent-dynamic",
+        "sourceHandle": "component_as_tool",
+        "target": "Agent-dynamic",
+        "targetHandle": "tools"
+      }
+    ]
+  }
+}
