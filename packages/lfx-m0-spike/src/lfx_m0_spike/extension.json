@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schemas.langflow.org/extension/v1.json",
+  "id": "lfx-m0-spike",
+  "version": "0.1.0",
+  "name": "M0 compatibility spike",
+  "description": "Milestone 0 provider-only spike. One unique provider used to prove manifest validation, entry-point loading, and provider_id / display_name separation on lfx 1.13.5.",
+  "lfx": {
+    "compat": ["1"]
+  },
+  "providers": [
+    {
+      "name": "M0 Compat Spike",
+      "provider_id": "local.m0.spike",
+      "display_name": "M0 Display Label",
+      "metadata": {
+        "icon": "Bot",
+        "variables": [],
+        "mapping": {
+          "model_class": "ChatOpenAI",
+          "model_param": "model"
+        }
+      },
+      "api_key_required": false,
+      "live": true
+    }
+  ]
+}

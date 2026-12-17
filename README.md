@@ -1,11 +1,9 @@
 # langflow-extensions
 
-Extensions for Langflow Desktop.
+Requirements: [docs/Langflow_Extensions_Project_Brief.md](docs/Langflow_Extensions_Project_Brief.md).
 
-## Packages
+Milestone 0 compatibility notes: [docs/milestone-0-compatibility.md](docs/milestone-0-compatibility.md).
 
-| Package | Status |
-|---|---|
-| `packages/lfx-llamacpp` | Milestone 1. Dedicated llama.cpp provider for an existing server. |
+Milestone 0 spike: [packages/lfx-m0-spike](packages/lfx-m0-spike/README.md). The wheel is installed in the Desktop venv. UI confirmation is pending.
 
-Install and runtime notes are in [docs/llamacpp.md](docs/llamacpp.md).
+Milestone 1 llama.cpp provider: [packages/lfx-llamacpp](packages/lfx-llamacpp/README.md). Install and runtime notes are in [docs/llamacpp.md](docs/llamacpp.md).
