@@ -50,10 +50,14 @@ def test_manifest_is_a_provider_only_extension() -> None:
     assert provider.model_class is not None
     assert provider.model_class.module == "langchain_openai"
     assert provider.model_class.attr == "ChatOpenAI"
-    assert provider.live_discovery == "lfx_llamacpp.discovery:fetch_live_llamacpp_models"
+    assert (
+        provider.live_discovery == "lfx_llamacpp.discovery:fetch_live_llamacpp_models"
+    )
     assert provider.validator == "lfx_llamacpp.discovery:validate_llamacpp_credentials"
     assert provider.name not in {"OpenAI", "OpenAI Compatible", "M0 Compat Spike"}
-    variable_keys = [variable["variable_key"] for variable in provider.metadata["variables"]]
+    variable_keys = [
+        variable["variable_key"] for variable in provider.metadata["variables"]
+    ]
     assert variable_keys == ["LLAMACPP_BASE_URL", "LLAMACPP_API_KEY"]
     assert "OPENAI_API_KEY" not in variable_keys
 
@@ -106,8 +110,12 @@ def test_load_registers_stable_identity() -> None:
     compatible = Path(lfx.__file__).resolve().parents[1] / "lfx_openai_compatible"
     if (compatible / "extension.json").is_file():
         compatible_result = load_extension(compatible)
-        assert compatible_result.ok, [error.message for error in compatible_result.errors]
-        assert MODEL_PROVIDER_METADATA["OpenAI Compatible"]["provider_id"] != PROVIDER_ID
+        assert compatible_result.ok, [
+            error.message for error in compatible_result.errors
+        ]
+        assert (
+            MODEL_PROVIDER_METADATA["OpenAI Compatible"]["provider_id"] != PROVIDER_ID
+        )
         assert MODEL_PROVIDER_METADATA[CANONICAL_NAME]["provider_id"] == PROVIDER_ID
 
 
@@ -123,7 +131,15 @@ def test_source_and_wheel_contain_no_secret_material(tmp_path: Path) -> None:
     env = os.environ.copy()
     env.pop("PIP_INDEX_URL", None)
     completed = subprocess.run(
-        [sys.executable, "-m", "build", "--wheel", "--no-isolation", "--outdir", str(tmp_path)],
+        [
+            sys.executable,
+            "-m",
+            "build",
+            "--wheel",
+            "--no-isolation",
+            "--outdir",
+            str(tmp_path),
+        ],
         cwd=PACKAGE_DIR,
         check=False,
         capture_output=True,

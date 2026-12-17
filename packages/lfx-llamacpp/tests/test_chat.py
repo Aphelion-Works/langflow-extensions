@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 
 import pytest
-
 from lfx_llamacpp.chat import (
     UNAUTHENTICATED_PLACEHOLDER,
     complete_chat,
@@ -25,8 +24,17 @@ def test_same_model_id_stays_on_the_selected_server() -> None:
         OpenAICompatibleServer(token="from-alpha", required_token=SECRET) as alpha,
         OpenAICompatibleServer(token="from-beta", required_token=OTHER_SECRET) as beta,
     ):
-        alpha_message = complete_chat(alpha.base_url, "shared-model", messages, api_key=SECRET, temperature=0, max_tokens=16)
-        beta_message = complete_chat(beta.base_url, "shared-model", messages, api_key=OTHER_SECRET)
+        alpha_message = complete_chat(
+            alpha.base_url,
+            "shared-model",
+            messages,
+            api_key=SECRET,
+            temperature=0,
+            max_tokens=16,
+        )
+        beta_message = complete_chat(
+            beta.base_url, "shared-model", messages, api_key=OTHER_SECRET
+        )
     assert alpha_message["content"] == "from-alpha"
     assert beta_message["content"] == "from-beta"
     assert alpha.requests[-1].authorization == f"Bearer {SECRET}"
@@ -40,14 +48,20 @@ def test_same_model_id_stays_on_the_selected_server() -> None:
 
 
 def test_manual_model_id_is_sent_when_it_was_not_discovered() -> None:
-    with OpenAICompatibleServer(token="manual-reply", model_ids=["discovered"]) as server:
-        message = complete_chat(server.base_url, "typed-by-hand", [{"role": "user", "content": "hi"}])
+    with OpenAICompatibleServer(
+        token="manual-reply", model_ids=["discovered"]
+    ) as server:
+        message = complete_chat(
+            server.base_url, "typed-by-hand", [{"role": "user", "content": "hi"}]
+        )
     assert message["content"] == "manual-reply"
     assert server.requests[-1].json()["model"] == "typed-by-hand"
     assert server.requests[-1].authorization is None
 
 
-def test_unauthenticated_placeholder_is_not_the_openai_key(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_unauthenticated_placeholder_is_not_the_openai_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setenv("OPENAI_API_KEY", "unrelated-openai-env-key")
     with OpenAICompatibleServer(token="ok") as server:
         complete_chat(
@@ -63,7 +77,12 @@ def test_unauthenticated_placeholder_is_not_the_openai_key(monkeypatch: pytest.M
 def test_streaming_joins_deltas_and_stops_at_done() -> None:
     with OpenAICompatibleServer(token="streamed") as server:
         parts = list(
-            stream_chat(server.base_url, "shared-model", [{"role": "user", "content": "hi"}], api_key=None)
+            stream_chat(
+                server.base_url,
+                "shared-model",
+                [{"role": "user", "content": "hi"}],
+                api_key=None,
+            )
         )
     assert "".join(parts) == "streamed"
     assert server.requests[-1].json()["stream"] is True
@@ -85,7 +104,13 @@ def test_tool_call_round_trip() -> None:
     tools = [
         {
             "type": "function",
-            "function": {"name": "ping", "parameters": {"type": "object", "properties": {"value": {"type": "integer"}}}},
+            "function": {
+                "name": "ping",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"value": {"type": "integer"}},
+                },
+            },
         }
     ]
     with OpenAICompatibleServer(token="unused") as server:
@@ -103,12 +128,19 @@ def test_tool_call_round_trip() -> None:
 def test_chat_errors_do_not_include_the_key() -> None:
     with OpenAICompatibleServer(token="unused", required_token=SECRET) as server:
         with pytest.raises(ValueError, match="Authentication failed") as auth_error:
-            complete_chat(server.base_url, "shared-model", [{"role": "user", "content": "hi"}], api_key="wrong-key")
+            complete_chat(
+                server.base_url,
+                "shared-model",
+                [{"role": "user", "content": "hi"}],
+                api_key="wrong-key",
+            )
     assert "wrong-key" not in str(auth_error.value)
     assert SECRET not in redact_text(str(auth_error.value))
 
     with pytest.raises(ValueError, match="Could not connect"):
-        complete_chat("http://127.0.0.1:1/v1", "shared-model", [{"role": "user", "content": "hi"}])
+        complete_chat(
+            "http://127.0.0.1:1/v1", "shared-model", [{"role": "user", "content": "hi"}]
+        )
 
 
 def test_one_down_server_does_not_block_another() -> None:

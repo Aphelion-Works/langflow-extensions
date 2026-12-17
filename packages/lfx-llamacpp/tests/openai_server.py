@@ -75,8 +75,13 @@ class OpenAICompatibleServer:
                     self.send_header("Content-Length", "0")
                     self.end_headers()
                     return
-                if server.required_token and authorization != f"Bearer {server.required_token}":
-                    payload = json.dumps({"error": "unauthorized", "echo": authorization or ""}).encode()
+                if (
+                    server.required_token
+                    and authorization != f"Bearer {server.required_token}"
+                ):
+                    payload = json.dumps(
+                        {"error": "unauthorized", "echo": authorization or ""}
+                    ).encode()
                     self.send_response(401)
                     self.send_header("Content-Type", "application/json")
                     self.send_header("Content-Length", str(len(payload)))
@@ -92,9 +97,18 @@ class OpenAICompatibleServer:
                     self.wfile.write(payload)
                     return
                 if path == "/v1/models":
-                    payload = server.models_body if server.models_body is not None else json.dumps(
-                        {"object": "list", "data": [{"id": model_id} for model_id in server.model_ids]}
-                    ).encode()
+                    payload = (
+                        server.models_body
+                        if server.models_body is not None
+                        else json.dumps(
+                            {
+                                "object": "list",
+                                "data": [
+                                    {"id": model_id} for model_id in server.model_ids
+                                ],
+                            }
+                        ).encode()
+                    )
                     self.send_response(200)
                     self.send_header("Content-Type", "application/json")
                     self.send_header("Content-Length", str(len(payload)))
@@ -133,7 +147,10 @@ class OpenAICompatibleServer:
                             {
                                 "id": "call_ping",
                                 "type": "function",
-                                "function": {"name": "ping", "arguments": '{"value":1}'},
+                                "function": {
+                                    "name": "ping",
+                                    "arguments": '{"value":1}',
+                                },
                             }
                         ],
                     }
@@ -145,7 +162,9 @@ class OpenAICompatibleServer:
                     {
                         "id": "chatcmpl-test",
                         "object": "chat.completion",
-                        "choices": [{"index": 0, "message": message, "finish_reason": finish}],
+                        "choices": [
+                            {"index": 0, "message": message, "finish_reason": finish}
+                        ],
                     }
                 ).encode()
                 self.send_response(200)
@@ -176,7 +195,9 @@ def _sse(token: str) -> bytes:
         payload = {
             "id": "chatcmpl-test",
             "object": "chat.completion.chunk",
-            "choices": [{"index": 0, "delta": {"content": part}, "finish_reason": None}],
+            "choices": [
+                {"index": 0, "delta": {"content": part}, "finish_reason": None}
+            ],
         }
         chunks.append(f"data: {json.dumps(payload)}\n\n")
     chunks.append("data: [DONE]\n\n")

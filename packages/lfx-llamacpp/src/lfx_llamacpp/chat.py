@@ -14,7 +14,10 @@ from typing import Any
 
 import httpx
 from lfx.base.models.provider_ssrf import ensure_credential_endpoint_allowed
-from lfx.utils.ssrf_httpx import ssrf_protected_httpx_client_kwargs_for_url, ssrf_safe_httpx_post
+from lfx.utils.ssrf_httpx import (
+    ssrf_protected_httpx_client_kwargs_for_url,
+    ssrf_safe_httpx_post,
+)
 from lfx.utils.ssrf_protection import SSRFProtectionError
 
 from lfx_llamacpp.redaction import redact_text
@@ -54,7 +57,9 @@ def complete_chat(
 ) -> dict[str, Any]:
     """POST one non-streaming chat completion and return the assistant message."""
     url = _chat_url(api_root)
-    _refuse_env_credential(authorization_value(api_key, unauthenticated=unauthenticated), url)
+    _refuse_env_credential(
+        authorization_value(api_key, unauthenticated=unauthenticated), url
+    )
     body = _request_body(
         model=model,
         messages=messages,
@@ -77,12 +82,16 @@ def complete_chat(
     except httpx.ConnectError as exc:
         raise ValueError("Could not connect to the llama.cpp server for chat.") from exc
     except httpx.RequestError as exc:
-        raise ValueError("The llama.cpp chat request failed before a response arrived.") from exc
+        raise ValueError(
+            "The llama.cpp chat request failed before a response arrived."
+        ) from exc
     _raise_for_status(response)
     try:
         payload = response.json()
     except ValueError as exc:
-        raise ValueError("The llama.cpp server returned a chat response that is not valid JSON.") from exc
+        raise ValueError(
+            "The llama.cpp server returned a chat response that is not valid JSON."
+        ) from exc
     return _assistant_message(payload)
 
 
@@ -99,7 +108,9 @@ def stream_chat(
 ) -> Iterator[str]:
     """Yield content deltas from a Server-Sent Events chat stream."""
     url = _chat_url(api_root)
-    _refuse_env_credential(authorization_value(api_key, unauthenticated=unauthenticated), url)
+    _refuse_env_credential(
+        authorization_value(api_key, unauthenticated=unauthenticated), url
+    )
     body = _request_body(
         model=model,
         messages=messages,
@@ -117,10 +128,14 @@ def stream_chat(
         with httpx.Client(**client_kwargs) as client:
             with client.stream("POST", url, headers=headers, json=body) as response:
                 if response.status_code in {301, 302, 303, 307, 308}:
-                    raise ValueError("The llama.cpp server returned a redirect. Redirects are not followed.")
+                    raise ValueError(
+                        "The llama.cpp server returned a redirect. Redirects are not followed."
+                    )
                 if response.status_code >= 400:
                     response.read()
-                    raise ValueError(f"The llama.cpp server returned HTTP {response.status_code} for chat.")
+                    raise ValueError(
+                        f"The llama.cpp server returned HTTP {response.status_code} for chat."
+                    )
                 yield from iter_sse_content(response.iter_lines())
     except SSRFProtectionError as exc:
         raise ValueError(redact_text(str(exc))) from exc
@@ -203,14 +218,18 @@ def _request_body(
 
 def _raise_for_status(response: httpx.Response) -> None:
     if response.status_code in {301, 302, 303, 307, 308}:
-        raise ValueError("The llama.cpp server returned a redirect. Redirects are not followed.")
+        raise ValueError(
+            "The llama.cpp server returned a redirect. Redirects are not followed."
+        )
     if response.status_code in {401, 403}:
         raise ValueError(
             "Authentication failed for the llama.cpp chat request. Check LLAMACPP_API_KEY, "
             "or leave it empty when the server has authentication disabled."
         )
     if response.status_code >= 400:
-        raise ValueError(f"The llama.cpp server returned HTTP {response.status_code} for chat.")
+        raise ValueError(
+            f"The llama.cpp server returned HTTP {response.status_code} for chat."
+        )
 
 
 def _assistant_message(payload: object) -> dict[str, Any]:
@@ -221,5 +240,7 @@ def _assistant_message(payload: object) -> dict[str, Any]:
         raise ValueError("The llama.cpp chat response did not include a choice.")
     message = choices[0].get("message")
     if not isinstance(message, dict):
-        raise ValueError("The llama.cpp chat response did not include an assistant message.")
+        raise ValueError(
+            "The llama.cpp chat response did not include an assistant message."
+        )
     return message

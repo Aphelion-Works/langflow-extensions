@@ -3,14 +3,22 @@
 from __future__ import annotations
 
 import pytest
-
-from lfx_llamacpp.urls import ApiRootError, chat_completions_url, ensure_v1_root, models_url, normalize_api_root
+from lfx_llamacpp.urls import (
+    ApiRootError,
+    chat_completions_url,
+    ensure_v1_root,
+    models_url,
+    normalize_api_root,
+)
 
 
 def test_explicit_v1_root_is_preserved() -> None:
     assert normalize_api_root("http://127.0.0.1:8080/v1") == "http://127.0.0.1:8080/v1"
     assert models_url("http://127.0.0.1:8080/v1/") == "http://127.0.0.1:8080/v1/models"
-    assert chat_completions_url("http://127.0.0.1:8080/v1") == "http://127.0.0.1:8080/v1/chat/completions"
+    assert (
+        chat_completions_url("http://127.0.0.1:8080/v1")
+        == "http://127.0.0.1:8080/v1/chat/completions"
+    )
 
 
 def test_bare_origin_gains_a_single_v1_segment() -> None:

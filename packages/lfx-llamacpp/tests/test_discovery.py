@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from lfx_llamacpp.discovery import (
     API_KEY_VARIABLE,
     BASE_URL_VARIABLE,
@@ -44,7 +43,9 @@ def test_duplicate_v1_is_not_appended() -> None:
 
 def test_auth_timeout_unreachable_and_redirect_are_redacted() -> None:
     with OpenAICompatibleServer(token="unused", required_token=SECRET) as server:
-        with pytest.raises(LlamaCppEndpointError, match="Authentication failed") as auth_error:
+        with pytest.raises(
+            LlamaCppEndpointError, match="Authentication failed"
+        ) as auth_error:
             list_model_ids(server.base_url, "wrong-key", timeout=2)
     assert SECRET not in str(auth_error.value)
     assert "wrong-key" not in str(auth_error.value)
@@ -55,11 +56,15 @@ def test_auth_timeout_unreachable_and_redirect_are_redacted() -> None:
             list_model_ids(server.base_url, SECRET, timeout=0.2)
     assert SECRET not in str(timeout_error.value)
 
-    with pytest.raises(LlamaCppEndpointError, match="Could not connect") as connect_error:
+    with pytest.raises(
+        LlamaCppEndpointError, match="Could not connect"
+    ) as connect_error:
         list_model_ids("http://127.0.0.1:1/v1", None, timeout=1)
     assert "LLAMACPP_API_KEY" not in str(connect_error.value)
 
-    with OpenAICompatibleServer(token="unused", redirect_to="http://127.0.0.1:9/stolen") as server:
+    with OpenAICompatibleServer(
+        token="unused", redirect_to="http://127.0.0.1:9/stolen"
+    ) as server:
         with pytest.raises(LlamaCppEndpointError, match="redirect") as redirect_error:
             list_model_ids(server.base_url, SECRET, timeout=2)
     assert SECRET not in str(redirect_error.value)
@@ -81,13 +86,17 @@ def test_private_lan_url_is_blocked_by_ssrf() -> None:
 
 
 def test_validator_reports_a_missing_model_without_the_key() -> None:
-    with OpenAICompatibleServer(token="unused", model_ids=["present"], required_token=SECRET) as server:
+    with OpenAICompatibleServer(
+        token="unused", model_ids=["present"], required_token=SECRET
+    ) as server:
         validate_llamacpp_credentials(
             "llama.cpp",
             {BASE_URL_VARIABLE: server.base_url, API_KEY_VARIABLE: SECRET},
             model_name="present",
         )
-        with pytest.raises(ValueError, match="not in the llama.cpp server model list") as missing:
+        with pytest.raises(
+            ValueError, match="not in the llama.cpp server model list"
+        ) as missing:
             validate_llamacpp_credentials(
                 "llama.cpp",
                 {BASE_URL_VARIABLE: server.base_url, API_KEY_VARIABLE: SECRET},
@@ -98,7 +107,9 @@ def test_validator_reports_a_missing_model_without_the_key() -> None:
 
 def test_validator_accepts_an_empty_model_list() -> None:
     with OpenAICompatibleServer(token="unused", model_ids=[]) as server:
-        validate_llamacpp_credentials("llama.cpp", {BASE_URL_VARIABLE: server.base_url}, model_name="later")
+        validate_llamacpp_credentials(
+            "llama.cpp", {BASE_URL_VARIABLE: server.base_url}, model_name="later"
+        )
 
 
 def test_validator_requires_a_base_url() -> None:
@@ -106,7 +117,9 @@ def test_validator_requires_a_base_url() -> None:
         validate_llamacpp_credentials("llama.cpp", {})
 
 
-def test_live_discovery_ignores_embeddings_and_openai_env(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_live_discovery_ignores_embeddings_and_openai_env(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setenv("OPENAI_API_KEY", "unrelated-openai-env-key")
     monkeypatch.delenv(API_KEY_VARIABLE, raising=False)
     with OpenAICompatibleServer(token="unused", model_ids=["org/model"]) as server:
@@ -122,7 +135,9 @@ def test_live_discovery_ignores_embeddings_and_openai_env(monkeypatch: pytest.Mo
     assert "unrelated-openai-env-key" not in str(server.requests[0].authorization)
 
 
-def test_live_discovery_uses_the_provider_key_not_openai(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_live_discovery_uses_the_provider_key_not_openai(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setenv("OPENAI_API_KEY", "unrelated-openai-env-key")
     monkeypatch.setenv(API_KEY_VARIABLE, SECRET)
     monkeypatch.delenv("LANGFLOW_PROVIDER_CREDENTIAL_ALLOWED_HOSTS", raising=False)
@@ -130,21 +145,28 @@ def test_live_discovery_uses_the_provider_key_not_openai(monkeypatch: pytest.Mon
         monkeypatch.setenv(BASE_URL_VARIABLE, server.base_url)
         assert fetch_live_llamacpp_models(None, "llm") == []
         assert server.requests == []
-        monkeypatch.setenv("LANGFLOW_PROVIDER_CREDENTIAL_ALLOWED_HOSTS", "http://127.0.0.1")
+        monkeypatch.setenv(
+            "LANGFLOW_PROVIDER_CREDENTIAL_ALLOWED_HOSTS", "http://127.0.0.1"
+        )
         models = fetch_live_llamacpp_models(None, "llm")
     assert models
     assert server.requests[0].authorization == f"Bearer {SECRET}"
     assert "unrelated-openai-env-key" not in (server.requests[0].authorization or "")
 
 
-def test_discovery_degrades_when_the_server_is_down(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_discovery_degrades_when_the_server_is_down(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setenv(BASE_URL_VARIABLE, "http://127.0.0.1:1/v1")
     monkeypatch.delenv(API_KEY_VARIABLE, raising=False)
     assert fetch_live_llamacpp_models(None, "llm") == []
 
 
 def test_env_fallback_can_be_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
-    from lfx.services.variable.request_scope import activate_no_env_fallback, reset_no_env_fallback
+    from lfx.services.variable.request_scope import (
+        activate_no_env_fallback,
+        reset_no_env_fallback,
+    )
 
     monkeypatch.setenv(BASE_URL_VARIABLE, "http://127.0.0.1:9/v1")
     token = activate_no_env_fallback(disabled=True)

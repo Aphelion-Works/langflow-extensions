@@ -36,7 +36,9 @@ def normalize_api_root(raw: str) -> str:
     if not isinstance(raw, str):
         raise ApiRootError("llama.cpp base URL must be a string.")
     text = raw.strip()
-    if not text or any(character in text for character in ("\n", "\r", "\t", "\x00", " ")):
+    if not text or any(
+        character in text for character in ("\n", "\r", "\t", "\x00", " ")
+    ):
         raise ApiRootError("llama.cpp base URL is empty or contains whitespace.")
     if "\\" in text:
         raise ApiRootError("llama.cpp base URL must not contain backslashes.")
@@ -52,9 +54,13 @@ def normalize_api_root(raw: str) -> str:
     if parts.fragment:
         raise ApiRootError("llama.cpp base URL must not include a fragment.")
     if parts.query:
-        keys = {item.split("=", 1)[0].lower() for item in parts.query.split("&") if item}
+        keys = {
+            item.split("=", 1)[0].lower() for item in parts.query.split("&") if item
+        }
         if keys & _CREDENTIAL_QUERY_KEYS or any(not key for key in keys):
-            raise ApiRootError("llama.cpp base URL must not carry credentials in the query string.")
+            raise ApiRootError(
+                "llama.cpp base URL must not carry credentials in the query string."
+            )
         raise ApiRootError("llama.cpp base URL must not include a query string.")
     if not parts.hostname:
         raise ApiRootError("llama.cpp base URL must include a host.")

@@ -40,7 +40,9 @@ class LlamaCppEndpointError(Exception):
     """A llama.cpp discovery or validation request failed."""
 
 
-def fetch_live_llamacpp_models(user_id: UUID | str | None, model_type: str = "llm") -> list[dict[str, Any]]:
+def fetch_live_llamacpp_models(
+    user_id: UUID | str | None, model_type: str = "llm"
+) -> list[dict[str, Any]]:
     """Return chat models from the configured llama.cpp server.
 
     Embedding discovery is intentionally empty. This provider does not advertise
@@ -94,7 +96,9 @@ def validate_llamacpp_credentials(
     if not isinstance(api_key, str) or not api_key.strip():
         api_key = None
     try:
-        model_ids = list_model_ids(base_url, api_key, timeout=VALIDATION_TIMEOUT_SECONDS)
+        model_ids = list_model_ids(
+            base_url, api_key, timeout=VALIDATION_TIMEOUT_SECONDS
+        )
     except LlamaCppEndpointError as exc:
         raise ValueError(redact_text(str(exc))) from exc
     if model_name and model_ids and model_name not in model_ids:
@@ -117,7 +121,9 @@ def list_model_ids(base_url: str, api_key: str | None, *, timeout: float) -> lis
     _refuse_env_credential(api_key, url)
     headers = _authorization_header(api_key)
     try:
-        response = ssrf_safe_httpx_get(url, headers=headers, timeout=timeout, follow_redirects=False)
+        response = ssrf_safe_httpx_get(
+            url, headers=headers, timeout=timeout, follow_redirects=False
+        )
     except SSRFProtectionError as exc:
         raise LlamaCppEndpointError(_ssrf_message(exc)) from exc
     except httpx.TimeoutException as exc:
@@ -130,10 +136,14 @@ def list_model_ids(base_url: str, api_key: str | None, *, timeout: float) -> lis
             "Could not connect to the llama.cpp server. Check that it is running and the base URL is correct."
         ) from exc
     except httpx.RequestError as exc:
-        raise LlamaCppEndpointError("Could not reach the llama.cpp server while listing models.") from exc
+        raise LlamaCppEndpointError(
+            "Could not reach the llama.cpp server while listing models."
+        ) from exc
 
     if response.status_code in {301, 302, 303, 307, 308}:
-        raise LlamaCppEndpointError("The llama.cpp server returned a redirect. Redirects are not followed.")
+        raise LlamaCppEndpointError(
+            "The llama.cpp server returned a redirect. Redirects are not followed."
+        )
     if response.status_code in {401, 403}:
         raise LlamaCppEndpointError(
             "Authentication failed for the llama.cpp server. Check LLAMACPP_API_KEY, "
@@ -147,7 +157,9 @@ def list_model_ids(base_url: str, api_key: str | None, *, timeout: float) -> lis
     try:
         payload = response.json()
     except ValueError as exc:
-        raise LlamaCppEndpointError("The llama.cpp server returned a models list that is not valid JSON.") from exc
+        raise LlamaCppEndpointError(
+            "The llama.cpp server returned a models list that is not valid JSON."
+        ) from exc
     return parse_model_ids(payload)
 
 
