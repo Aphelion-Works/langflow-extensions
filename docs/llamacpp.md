@@ -81,6 +81,10 @@ python -m pytest -q
 
 The tests use local mock servers only. They do not call a real llama.cpp process or a remote model.
 
+## Desktop check on this Coding Mini
+
+17 December 2026, about 18:37 Europe/London. The wheel was installed with `--no-deps` into `/Users/ricardo.work/.langflow/.langflow-venv`. The pins stayed at `langflow` 1.13.5, `lfx` 1.13.5, and `langchain-openai` 1.4.1. Desktop was quit and reopened. The running backend's `GET /api/v1/models` list, which is the payload the Model providers picker reads, includes `llama.cpp` (`local.llamacpp`) with `LLAMACPP_BASE_URL` and `LLAMACPP_API_KEY`. OpenAI Compatible and the other stock providers are still there. Activate was not clicked, and no provider variable was written. A live llama.cpp server was not configured, so a real generation reply is still pending. Details are in `docs/llamacpp-smoke-checklist.md`.
+
 ## Not in this milestone
 
 Generic multi-provider registration, the visual provider manager, and agent Git backup are later milestones. A live llama.cpp generation check is still a manual smoke item: no llama.cpp server URL was configured for this run, so AC-01's "real model reply" stays pending until one is available. Registration on Desktop is recorded in `docs/llamacpp-smoke-checklist.md` after the install check.
