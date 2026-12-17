@@ -1,9 +1,9 @@
 # Milestone 0 compatibility
 
-**Updated:** 17 December 2026, 12:00 Europe/London.
+**Updated:** 17 December 2026, 12:04 Europe/London.
 **Spec:** `docs/Langflow_Extensions_Project_Brief.md` (revision 1.0, 17 December 2026). SHA-256 `351ad4a7848d6d87c9935a2c79b8970913bfaacab0ffa9bbbd7e4d45326630fc`.
-**Installed-app evidence:** read-only Mac inspection recorded in the project notes on 17 December 2026 (Europe/London). Versions below that are labeled as installed were copied from those notes. Nothing in this update was taken from the running Desktop process on this Linux VM.
-**Result:** The version, the `v1.13.5` tag, and a provider-only spike are checked. Manifest validation, entry-point loading, and `provider_id` / `display_name` separation passed in a Linux test environment with lfx 1.13.5, langflow 1.13.5, and Python 3.13.18. Desktop installation is pending and is not passed. Milestone 1 has not been started.
+**Installed-app evidence:** read-only Mac inspection and the later venv install, both recorded in the project notes on 17 December 2026 (Europe/London). The running IBM Langflow Desktop process was not quit. This file does not record a UI check.
+**Result:** The version, the `v1.13.5` tag, the provider-only spike, and the Desktop venv install are checked. Manifest validation and entry-point loading passed on Linux, and the same wheel then installed and loaded in `~/.langflow/.langflow-venv`. Desktop UI confirmation is pending. Milestone 1 has not been started.
 
 ## Installed application
 
@@ -63,10 +63,10 @@ The manifest document shipped in that tag (`docs/docs/Lfx/extensions-manifest.md
 4. Created a Linux CPython 3.13.18 virtual environment and installed `lfx==1.13.5`, `langflow==1.13.5`, `langflow-base==1.13.5`, and `langchain-openai==1.4.1` from `requirements-m0.txt`. Interpreter: `3.13.18 (main, Dec 15 2026, 20:42:28) [Clang 23.1.3 ]`. The Mac notes record a different build of 3.13.18 (`Nov 11 2026`) at `cpython-3.13.18-macos-aarch64-none`.
 5. Scaffolded `packages/lfx-m0-spike` and built `packages/lfx-m0-spike/dist/lfx_m0_spike-0.1.0-py3-none-any.whl` (SHA-256 `9ab46797127c9465843ce52d2cc0323546ccebbfee1848de38ac0e48bcdb23fc`).
 6. Ran `.venv/bin/python -m pytest packages/lfx-m0-spike/tests -q`. Result: 6 passed in 7.13s.
+7. On the Mac, 17 December 2026 (Europe/London), installed the committed wheel from branch `cursor/milestone-0-compatibility-4f49` into the Desktop venv. Exit code 0. The same interpreter then loaded the entry point. IBM Langflow Desktop was not quit or restarted.
 
 Not run:
 
-- installing the wheel into `/Users/ricardo.martins/.langflow/.langflow-venv`
 - reading or editing `~/.langflow/data/requirements.txt` on the Mac
 - a Desktop restart, provider picker, saved-flow rename, or export/import
 - a byte comparison of the bundled Desktop wheels with the GitHub `v1.13.5` release assets
@@ -81,8 +81,9 @@ Section 11 of the brief is the Milestone 0 proof. Section 9 AC-01 through AC-10 
 | Inspect the matching upstream tag | Pass | Tag `v1.13.5`, commit `9988cd26c369ba4522174c670e7a0edaaa9cf393`. Provider manifest, entry point, and Desktop dependency doc read at that commit. |
 | Scaffold one provider-only extension | Pass | `packages/lfx-m0-spike`. One provider, `name` `M0 Compat Spike`, `provider_id` `local.m0.spike`, `display_name` `M0 Display Label`. No llama.cpp package. |
 | Manifest validation and entry-point load on `lfx` 1.13.5 | Pass in the Linux test environment | `lfx extension validate` returned ok. After installing the wheel with that environment's pip, `langflow.extensions` resolved `lfx-m0-spike = lfx_m0_spike`, and `discover_installed_extensions` found the provider-only manifest. This was not the Desktop venv. |
-| Verify an extension install on the user's Desktop | Pending | The app install was observed. The wheel was not installed into `~/.langflow/.langflow-venv`. This check is not passed. |
-| Stable `provider_id` and separate `display_name` on the 1.13.5 API | Pass in the Linux test environment | The spike manifest sets both. `load_extension` stored `provider_id` `local.m0.spike` and `display_name` `M0 Display Label` under canonical name `M0 Compat Spike`. A display-name-only edit kept the same `name` and `provider_id`. The Desktop selector was not exercised. |
+| Install the spike wheel into the Desktop venv | Pass | Exit 0 from `/Users/ricardo.martins/.langflow/.langflow-venv/bin/python3 -m pip install` of `lfx_m0_spike-0.1.0-py3-none-any.whl`. `Successfully installed lfx-m0-spike-0.1.0`. `lfx` stayed 1.13.5, `langflow` stayed 1.13.5, `langchain-openai` stayed 1.4.1. The same interpreter then reported entry point `lfx-m0-spike = lfx_m0_spike`, `discovery_error_count` 0, `discovered_match_count` 1, `provider_id` `local.m0.spike`, `display_name` `M0 Display Label`, `manifest_check` ok. |
+| Confirm the provider in the Desktop UI | Pending | IBM Langflow Desktop was not quit or restarted. UI confirmation is pending on Ricardo. This check is not passed. |
+| Stable `provider_id` and separate `display_name` on the 1.13.5 API | Pass in the Linux test environment and on the Desktop venv discovery | The spike manifest sets both. `load_extension` stored `provider_id` `local.m0.spike` and `display_name` `M0 Display Label` under canonical name `M0 Compat Spike`. A display-name-only edit kept the same `name` and `provider_id`. The Desktop venv discovery reported the same three strings. The Desktop selector was not exercised. |
 | Record evidence and blockers | Pass | This file. |
 
 Section 4.2 questions:
@@ -92,7 +93,7 @@ Section 4.2 questions:
 | Exact Desktop, backend, `lfx`, `langchain-openai`, and Python versions | Pass. Table above. The .app's own Python is Windows x86-64 CPython 3.13.14 and is not the venv that holds the packages. |
 | Provider-only manifests, independent names, and `display_name` in selectors | The spike loaded as a provider-only extension on lfx 1.13.5, with `name`, `provider_id`, and `display_name` set to different strings. Selector rendering on the installed Desktop was not tested. |
 | Manifest fields, credential keys, and lazy-discovery signatures for that release | Recorded from `ProviderManifestEntry` at tag `v1.13.5`. The spike manifest passed `lfx extension validate` on lfx 1.13.5. It sets no live-discovery callable. |
-| Desktop install and replacement of a local or private wheel | Pending. The wheel exists. It was not installed on the Mac. The `v1.13.5` doc shows `DEPENDENCY==VERSION` in `~/.langflow/data/requirements.txt` and a restart. The Mac notes do not include that file. |
+| Desktop install and replacement of a local or private wheel | Pass for pip install of this wheel into `~/.langflow/.langflow-venv`. The `v1.13.5` doc shows `DEPENDENCY==VERSION` in `~/.langflow/data/requirements.txt` and a restart. That file was not read or edited, and the app was not restarted. |
 | Credential binding for authenticated and unauthenticated endpoints | Not run. The spike sets `api_key_required` false and declares no credential variable. No request was sent. |
 | Exported flow keeps canonical identity after a display-name rename | Not run on an exported flow. On the lfx 1.13.5 registry, changing only `display_name` kept `name` `M0 Compat Spike` and `provider_id` `local.m0.spike`. The registry comment says `name` is the selector stored in existing flows. |
 | Local or private endpoints under the target SSRF policy | Not run. The tag's package comment describes an SSRF-safe discovery client. |
@@ -111,25 +112,28 @@ Pytest command, from the repo root, using the Linux 3.13.18 environment:
 
 Result on 17 December 2026, 12:00 Europe/London: 6 passed.
 
-## Desktop install pending
+## Desktop venv install
 
-This check is not passed. The wheel was not installed into the Mac venv, and Langflow Desktop was not restarted.
-
-Install target from the Mac notes: `/Users/ricardo.martins/.langflow/.langflow-venv` (Python 3.13.18). The .app does not contain a macOS Python, so the command uses that venv interpreter:
+Pass. Checked on the Mac on 17 December 2026 (Europe/London). The wheel was the one already committed on branch `cursor/milestone-0-compatibility-4f49`. It was not rebuilt. Interpreter: `3.13.18 (main, Nov 11 2026, 00:12:53) [Clang 23.1.3 ]`.
 
 ```bash
-/Users/ricardo.martins/.langflow/.langflow-venv/bin/python3 -m pip install /path/to/langflow-extensions/packages/lfx-m0-spike/dist/lfx_m0_spike-0.1.0-py3-none-any.whl
+/Users/ricardo.martins/.langflow/.langflow-venv/bin/python3 -m pip install /tmp/lfx-m0-spike.8gnRQP/langflow-extensions/packages/lfx-m0-spike/dist/lfx_m0_spike-0.1.0-py3-none-any.whl
 ```
 
-Replace `/path/to/langflow-extensions` with the checkout on the Mac. After that install, restart IBM Langflow Desktop before looking for provider `M0 Display Label` (`provider_id` `local.m0.spike`). The restart was not done here.
+Exit code 0. Pip reported the existing `lfx` 1.13.5 requirement as already satisfied, then `Successfully installed lfx-m0-spike-0.1.0`. No other distribution was installed or upgraded. After install: `lfx-m0-spike` 0.1.0, `lfx` 1.13.5, `langflow` 1.13.5, `langchain-openai` 1.4.1. Location: `/Users/ricardo.martins/.langflow/.langflow-venv/lib/python3.13/site-packages`.
 
-The Mac notes do not include `~/.langflow/data/requirements.txt`. Whether Desktop's own requirements file accepts this wheel remains unverified.
+The same interpreter then exited 0 with `distribution lfx-m0-spike 0.1.0`, module import ok, entry point `lfx-m0-spike = lfx_m0_spike` loaded, `discovery_error_count` 0, `discovered_match_count` 1, `provider_id` `local.m0.spike`, `display_name` `M0 Display Label`, canonical name `M0 Compat Spike`, and `manifest_check` ok.
 
-Milestone 1 has not been started. Desktop installation of this spike is still pending.
+## Desktop UI confirmation pending
+
+This check is not passed. IBM Langflow Desktop was not quit or restarted, so the provider was not confirmed in the UI. That confirmation is pending on Ricardo.
+
+`~/.langflow/data/requirements.txt` was not read or edited. Milestone 1 has not been started.
 
 ## Sources
 
 - Mac inspection notes, 17 December 2026 (Europe/London)
+- Mac venv install notes, 17 December 2026 (Europe/London)
 - https://github.com/langflow-ai/langflow/commit/9988cd26c369ba4522174c670e7a0edaaa9cf393
 - `src/bundles/openai-compatible/pyproject.toml` at tag `v1.13.5`
 - `src/bundles/openai-compatible/src/lfx_openai_compatible/extension.json` at tag `v1.13.5`
