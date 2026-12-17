@@ -24,13 +24,15 @@ Stable ids, after install into the official slot:
 
 ## Desktop install
 
-This command was not run in these tests. Run it on the Mac, then quit and reopen IBM Langflow Desktop:
+Recorded 17 December 2026. `dist/` is not in git, so the wheel was built from branch `cursor/github-agent-skills-d7aa`. This command exited 0 and printed `Successfully installed lfx-agent-skills-0.1.0`:
 
 ```bash
-~/.langflow/.langflow-venv/bin/python -m pip install --no-deps "/ABSOLUTE/PATH/lfx_agent_skills-0.1.0-py3-none-any.whl"
+/Users/ricardo.martins/.langflow/.langflow-venv/bin/python3 -m pip install --no-deps /tmp/lfx-agent-skills.cqv8YW/langflow-extensions/packages/lfx-agent-skills/dist/lfx_agent_skills-0.1.0-py3-none-any.whl
 ```
 
-`--no-deps` keeps the Desktop copy of `lfx` 1.13.5 in place. The wheel's only runtime dependency is that already installed `lfx`.
+`--no-deps` left the Desktop pins unchanged: `lfx` 1.13.5, `langflow` 1.13.5, `langchain-openai` 1.4.1. The same interpreter then loaded entry point `lfx-agent-skills = lfx_agent_skills` with `discovery_error_count` 0 and bundle `github_agent_skills`.
+
+IBM Langflow Desktop was not restarted. Palette confirmation, and GS-AC-01 through GS-AC-11, stay pending. Quit and reopen the app before checking the UI.
 
 Remove only this package with:
 
