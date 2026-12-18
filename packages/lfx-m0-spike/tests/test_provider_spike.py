@@ -13,7 +13,6 @@ from pathlib import Path
 import pytest
 from lfx.base.models.model_metadata import MODEL_PROVIDER_METADATA
 from lfx.base.models.provider_registry import clear, provider_id_for
-from lfx.extension.discovery import discover_installed_extensions
 from lfx.extension.loader import load_extension
 from lfx.extension.validate import validate_extension
 
@@ -90,7 +89,9 @@ def test_load_keeps_canonical_identity_apart_from_display_name() -> None:
     assert provider_id_for(PROVIDER_ID) == PROVIDER_ID
 
 
-def test_display_name_change_keeps_provider_id_and_canonical_name(tmp_path: Path) -> None:
+def test_display_name_change_keeps_provider_id_and_canonical_name(
+    tmp_path: Path,
+) -> None:
     shutil.copytree(MANIFEST_DIR, tmp_path / "lfx_m0_spike")
     manifest_path = tmp_path / "lfx_m0_spike" / "extension.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -144,9 +145,20 @@ def test_committed_wheel_entry_point(tmp_path: Path) -> None:
     )
     try:
         subprocess.run(
-            [sys.executable, "-m", "pip", "install", "--force-reinstall", "--no-deps", str(wheel)],
+            [
+                sys.executable,
+                "-m",
+                "pip",
+                "install",
+                "--force-reinstall",
+                "--no-deps",
+                str(wheel),
+            ],
             check=True,
         )
         subprocess.run([sys.executable, str(script)], check=True)
     finally:
-        subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "lfx-m0-spike"], check=False)
+        subprocess.run(
+            [sys.executable, "-m", "pip", "uninstall", "-y", "lfx-m0-spike"],
+            check=False,
+        )
