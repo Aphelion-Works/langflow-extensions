@@ -46,8 +46,14 @@ def normalize_skill_id(skill_id: str, skills_root: str) -> str:
     else:
         if text.endswith("/" + _SKILL_FILE) or text == _SKILL_FILE:
             text = posixpath.dirname(text) or "."
-        directory = "." if text == "." else _normalize_relative(text, code="invalid-skill-id", label="Skill id")
-    _require_under_root(directory if directory != "." else "", skills_root, label="Skill id")
+        directory = (
+            "."
+            if text == "."
+            else _normalize_relative(text, code="invalid-skill-id", label="Skill id")
+        )
+    _require_under_root(
+        directory if directory != "." else "", skills_root, label="Skill id"
+    )
     return directory
 
 
@@ -55,7 +61,9 @@ def resolve_resource_path(skill_id: str, resource_path: str, skills_root: str) -
     """Join a resource onto a skill directory and reject anything that escapes it."""
 
     skill_dir = normalize_skill_id(skill_id, skills_root)
-    relative = _normalize_relative(resource_path, code="invalid-resource", label="Resource path")
+    relative = _normalize_relative(
+        resource_path, code="invalid-resource", label="Resource path"
+    )
     if skill_dir == ".":
         joined = relative
         base = ""
@@ -95,7 +103,9 @@ def depth_under_root(directory: str, skills_root: str) -> int:
             return 0
         prefix = skills_root + "/"
         if not directory.startswith(prefix):
-            raise PathPolicyError("Skill path is outside the skills root.", code="outside-root")
+            raise PathPolicyError(
+                "Skill path is outside the skills root.", code="outside-root"
+            )
         relative = directory[len(prefix) :]
     else:
         relative = "" if directory == "." else directory
@@ -119,14 +129,21 @@ def _require_under_root(path: str, skills_root: str, *, label: str) -> None:
         return
     if path == skills_root or path.startswith(skills_root + "/"):
         return
-    raise PathPolicyError(f"{label} is outside the configured skills root.", code="outside-root")
+    raise PathPolicyError(
+        f"{label} is outside the configured skills root.", code="outside-root"
+    )
 
 
 def _normalize_relative(value: object, *, code: str, label: str) -> str:
     text = "" if value is None else str(value).strip()
     if not text or text == ".":
         raise PathPolicyError(f"{label} is empty.", code=code)
-    if "\x00" in text or "\\" in text or text.startswith("/") or re.match(r"^[A-Za-z]:", text):
+    if (
+        "\x00" in text
+        or "\\" in text
+        or text.startswith("/")
+        or re.match(r"^[A-Za-z]:", text)
+    ):
         raise PathPolicyError(f"{label} must be a relative repository path.", code=code)
     if "%" in text:
         decoded = unquote(text)
@@ -138,8 +155,16 @@ def _normalize_relative(value: object, *, code: str, label: str) -> str:
         raise PathPolicyError(f"{label} contains a control character.", code=code)
     parts = text.split("/")
     if any(part in {"", ".", ".."} for part in parts):
-        raise PathPolicyError(f"{label} must not contain '.' or '..' segments.", code="path-escape")
+        raise PathPolicyError(
+            f"{label} must not contain '.' or '..' segments.", code="path-escape"
+        )
     normalized = posixpath.normpath("/".join(parts))
-    if normalized.startswith("..") or normalized.startswith("/") or normalized != "/".join(parts):
-        raise PathPolicyError(f"{label} escapes the approved directory.", code="path-escape")
+    if (
+        normalized.startswith("..")
+        or normalized.startswith("/")
+        or normalized != "/".join(parts)
+    ):
+        raise PathPolicyError(
+            f"{label} escapes the approved directory.", code="path-escape"
+        )
     return normalized

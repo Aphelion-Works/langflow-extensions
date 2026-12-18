@@ -1,5 +1,4 @@
 import pytest
-
 from lfx_agent_skills.config import (
     build_source,
     export_configuration,
@@ -13,7 +12,15 @@ from lfx_agent_skills.resource_policy import normalize_skill_id, resolve_resourc
 
 @pytest.mark.parametrize(
     "value",
-    ["../secret.md", "%2e%2e/secret.md", "..%2fsecret.md", "/etc/passwd", "references/../../outside.md", "a\\b", "a\x00b"],
+    [
+        "../secret.md",
+        "%2e%2e/secret.md",
+        "..%2fsecret.md",
+        "/etc/passwd",
+        "references/../../outside.md",
+        "a\\b",
+        "a\x00b",
+    ],
 )
 def test_resource_paths_reject_traversal(value):
     with pytest.raises(PathPolicyError):
@@ -26,17 +33,28 @@ def test_skill_id_must_stay_inside_the_configured_root():
         normalize_skill_id("secrets/outside", "skills")
     with pytest.raises(PathPolicyError):
         normalize_skill_id("skills/../secrets", "skills")
-    resolved = resolve_resource_path("skills/api-design", "references/api-guidelines.md", "skills")
+    resolved = resolve_resource_path(
+        "skills/api-design", "references/api-guidelines.md", "skills"
+    )
     assert resolved == "skills/api-design/references/api-guidelines.md"
 
 
 def test_repository_and_ref_validation():
-    assert parse_repository("example-org/agent-skills") == ("example-org", "agent-skills")
+    assert parse_repository("example-org/agent-skills") == (
+        "example-org",
+        "agent-skills",
+    )
     for bad in ["https://github.com/a/b", "a/b/c", "a", "owner/../../etc", ""]:
         with pytest.raises(ConfigError):
             parse_repository(bad)
     assert parse_git_ref("feature/reviewed") == "feature/reviewed"
-    for bad in ["../main", "main lock", "https://example", "@{evil}", "/refs/heads/main"]:
+    for bad in [
+        "../main",
+        "main lock",
+        "https://example",
+        "@{evil}",
+        "/refs/heads/main",
+    ]:
         with pytest.raises(ConfigError):
             parse_git_ref(bad)
 

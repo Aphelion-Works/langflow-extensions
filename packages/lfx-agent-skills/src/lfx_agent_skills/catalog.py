@@ -18,14 +18,20 @@ from lfx_agent_skills.resource_policy import (
 _SKILL_FILE = "SKILL.md"
 
 
-def select_skill_paths(tree_payload: dict, source: SkillSource) -> tuple[list[str], list[dict[str, str]], bool]:
+def select_skill_paths(
+    tree_payload: dict, source: SkillSource
+) -> tuple[list[str], list[dict[str, str]], bool]:
     """Return skill markdown paths, skip notes, and whether the scan is incomplete."""
 
     entries = tree_payload.get("tree", [])
     truncated = bool(tree_payload.get("truncated"))
     skipped: list[dict[str, str]] = []
     if not isinstance(entries, list):
-        return [], [{"path": source.skills_root or ".", "reason": "GitHub tree was empty."}], True
+        return (
+            [],
+            [{"path": source.skills_root or ".", "reason": "GitHub tree was empty."}],
+            True,
+        )
 
     submodules: set[str] = set()
     symlinks: set[str] = set()
@@ -49,7 +55,11 @@ def select_skill_paths(tree_payload: dict, source: SkillSource) -> tuple[list[st
         if mode == "120000" or entry_type == "symlink":
             symlinks.add(path)
             continue
-        if posixpath.basename(path) == _SKILL_FILE and entry_type == "blob" and mode in {"100644", "100755"}:
+        if (
+            posixpath.basename(path) == _SKILL_FILE
+            and entry_type == "blob"
+            and mode in {"100644", "100755"}
+        ):
             skill_files.append(path)
 
     skill_files.sort(key=lambda item: (item.count("/"), item))
@@ -57,28 +67,57 @@ def select_skill_paths(tree_payload: dict, source: SkillSource) -> tuple[list[st
     owned: list[str] = []
     for path in skill_files:
         if contained_by_prefix(path, submodules):
-            skipped.append({"path": path, "reason": "Skipped a submodule; submodules are not followed."})
+            skipped.append(
+                {
+                    "path": path,
+                    "reason": "Skipped a submodule; submodules are not followed.",
+                }
+            )
             continue
         if path in symlinks or contained_by_prefix(posixpath.dirname(path), symlinks):
-            skipped.append({"path": path, "reason": "Skipped a symlink; symlinks are not followed."})
+            skipped.append(
+                {
+                    "path": path,
+                    "reason": "Skipped a symlink; symlinks are not followed.",
+                }
+            )
             continue
         skill_dir = skill_id_from_markdown_path(path)
         directory = source.skills_root if skill_dir == "." else skill_dir
         try:
-            depth = depth_under_root(directory if directory else ".", source.skills_root)
+            depth = depth_under_root(
+                directory if directory else ".", source.skills_root
+            )
         except PathPolicyError as exc:
             skipped.append({"path": path, "reason": str(exc)})
             continue
         if depth > source.max_depth:
             truncated = True
-            skipped.append({"path": path, "reason": "Skipped because it is deeper than the traversal limit."})
+            skipped.append(
+                {
+                    "path": path,
+                    "reason": "Skipped because it is deeper than the traversal limit.",
+                }
+            )
             continue
-        if any(skill_dir == owner or skill_dir.startswith(owner + "/") for owner in owned):
-            skipped.append({"path": path, "reason": "Skipped because it is inside another skill directory."})
+        if any(
+            skill_dir == owner or skill_dir.startswith(owner + "/") for owner in owned
+        ):
+            skipped.append(
+                {
+                    "path": path,
+                    "reason": "Skipped because it is inside another skill directory.",
+                }
+            )
             continue
         if len(kept) >= source.max_skills:
             truncated = True
-            skipped.append({"path": path, "reason": "Skipped because the catalog limit was reached."})
+            skipped.append(
+                {
+                    "path": path,
+                    "reason": "Skipped because the catalog limit was reached.",
+                }
+            )
             continue
         kept.append(path)
         owned.append(skill_dir)
@@ -91,10 +130,14 @@ def parse_skill_file(path: str, data: bytes, *, repo: str) -> ParsedSkill:
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
-        raise SkillParseError("SKILL.md is not UTF-8 text.", code="invalid-encoding") from None
+        raise SkillParseError(
+            "SKILL.md is not UTF-8 text.", code="invalid-encoding"
+        ) from None
     if "\x00" in text:
         raise SkillParseError("SKILL.md contains a NUL byte.", code="invalid-skill")
-    return parse_skill_markdown(text, directory_name=directory_name_for_skill(path, repo))
+    return parse_skill_markdown(
+        text, directory_name=directory_name_for_skill(path, repo)
+    )
 
 
 def catalog_entry(path: str, skill: ParsedSkill) -> dict[str, object]:

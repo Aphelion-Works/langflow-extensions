@@ -27,7 +27,9 @@ _ENV_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,127}$")
 _EXT_RE = re.compile(r"^[a-z0-9]{1,8}$")
 
 DEFAULT_API_HOST = "api.github.com"
-DEFAULT_EXTENSIONS = frozenset({"md", "txt", "yaml", "yml", "json", "csv", "toml", "rst"})
+DEFAULT_EXTENSIONS = frozenset(
+    {"md", "txt", "yaml", "yml", "json", "csv", "toml", "rst"}
+)
 LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1"})
 MAX_RESOURCE_BYTES_CEILING = 512 * 1024
 MAX_SKILLS_CEILING = 200
@@ -94,13 +96,21 @@ def parse_repository(value: str) -> tuple[str, str]:
     """Split an ``owner/name`` repository. Reject URLs and extra segments."""
 
     text = (value or "").strip()
-    if text.startswith(("http://", "https://", "git@", "ssh://")) or "\\" in text or "@" in text:
+    if (
+        text.startswith(("http://", "https://", "git@", "ssh://"))
+        or "\\" in text
+        or "@" in text
+    ):
         raise ConfigError(
             "Repository must be owner/name, not a URL or credential.",
             code="invalid-repository",
         )
     parts = text.split("/")
-    if len(parts) != 2 or not _OWNER_RE.fullmatch(parts[0]) or not _REPO_RE.fullmatch(parts[1]):
+    if (
+        len(parts) != 2
+        or not _OWNER_RE.fullmatch(parts[0])
+        or not _REPO_RE.fullmatch(parts[1])
+    ):
         raise ConfigError(
             "Repository must look like owner/name using GitHub's name rules.",
             code="invalid-repository",
@@ -136,8 +146,16 @@ def parse_extensions(value: str | None) -> frozenset[str]:
 
     if value is None or not str(value).strip():
         return DEFAULT_EXTENSIONS
-    parts = [part.strip().lower().lstrip(".") for part in str(value).split(",") if part.strip()]
-    if not parts or len(parts) > 20 or any(_EXT_RE.fullmatch(part) is None for part in parts):
+    parts = [
+        part.strip().lower().lstrip(".")
+        for part in str(value).split(",")
+        if part.strip()
+    ]
+    if (
+        not parts
+        or len(parts) > 20
+        or any(_EXT_RE.fullmatch(part) is None for part in parts)
+    ):
         raise ConfigError(
             "Allowed extensions must be a comma-separated list of short text extensions.",
             code="invalid-extensions",
@@ -159,14 +177,18 @@ def _as_bool(value: object, *, default: bool) -> bool:
     raise ConfigError("Expected a boolean configuration value.", code="invalid-config")
 
 
-def _as_int(value: object, *, default: int, minimum: int, maximum: int, code: str) -> int:
+def _as_int(
+    value: object, *, default: int, minimum: int, maximum: int, code: str
+) -> int:
     if value is None or value == "":
         number = default
     else:
         try:
             number = int(value)
-        except (TypeError, ValueError) as exc:
-            raise ConfigError("Expected an integer configuration value.", code=code) from None
+        except (TypeError, ValueError):
+            raise ConfigError(
+                "Expected an integer configuration value.", code=code
+            ) from None
     if number < minimum or number > maximum:
         raise ConfigError(
             f"Configuration value must be between {minimum} and {maximum}.",
@@ -175,7 +197,9 @@ def _as_int(value: object, *, default: int, minimum: int, maximum: int, code: st
     return number
 
 
-def validate_api_host(value: str | None, *, resolver: Resolver = socket.getaddrinfo) -> Endpoint:
+def validate_api_host(
+    value: str | None, *, resolver: Resolver = socket.getaddrinfo
+) -> Endpoint:
     """Allow api.github.com, an explicit enterprise hostname, or loopback tests.
 
     HTTP is allowed only for loopback. Non-loopback names must resolve only to
@@ -199,7 +223,9 @@ def validate_api_host(value: str | None, *, resolver: Resolver = socket.getaddri
         if port < 1 or port > 65535:
             raise ConfigError("API host port is not valid.", code="invalid-host")
     elif raw.count(":") > 1:
-        raise ConfigError("API host must be a hostname, not an IPv6 address.", code="invalid-host")
+        raise ConfigError(
+            "API host must be a hostname, not an IPv6 address.", code="invalid-host"
+        )
     if not _HOST_RE.fullmatch(host):
         raise ConfigError("API host is not a valid hostname.", code="invalid-host")
 
@@ -221,7 +247,9 @@ def _reject_nonpublic_resolution(host: str, resolver: Resolver) -> None:
     try:
         infos = resolver(host, None)
     except socket.gaierror:
-        raise ConfigError("API host could not be resolved.", code="invalid-host") from None
+        raise ConfigError(
+            "API host could not be resolved.", code="invalid-host"
+        ) from None
     if not infos:
         raise ConfigError("API host could not be resolved.", code="invalid-host")
     for info in infos:
@@ -240,7 +268,9 @@ def _reject_nonpublic_resolution(host: str, resolver: Resolver) -> None:
             )
 
 
-def resolve_token(*, auth_mode: str, token_value: str | None, token_env_var: str | None) -> str | None:
+def resolve_token(
+    *, auth_mode: str, token_value: str | None, token_env_var: str | None
+) -> str | None:
     """Return the read-only token, or None for public mode.
 
     Public mode never sends a token, even if one is filled in. When an
@@ -251,7 +281,9 @@ def resolve_token(*, auth_mode: str, token_value: str | None, token_env_var: str
     if mode == "public":
         return None
     if mode != "token":
-        raise ConfigError("Authentication must be public or token.", code="invalid-auth")
+        raise ConfigError(
+            "Authentication must be public or token.", code="invalid-auth"
+        )
     env_name = (token_env_var or "").strip()
     if env_name:
         if not _ENV_RE.fullmatch(env_name):
@@ -323,12 +355,22 @@ def build_source(
         owner=owner,
         repo=repo,
         requested_ref=parse_git_ref(git_ref or "main"),
-        skills_root=normalize_root(skills_root if skills_root is not None else "skills"),
+        skills_root=normalize_root(
+            skills_root if skills_root is not None else "skills"
+        ),
         token=token,
         timeout_seconds=float(
-            _as_int(timeout_seconds, default=15, minimum=1, maximum=60, code="invalid-timeout")
+            _as_int(
+                timeout_seconds,
+                default=15,
+                minimum=1,
+                maximum=60,
+                code="invalid-timeout",
+            )
         ),
-        ttl_seconds=_as_int(ttl_seconds, default=300, minimum=0, maximum=86400, code="invalid-ttl"),
+        ttl_seconds=_as_int(
+            ttl_seconds, default=300, minimum=0, maximum=86400, code="invalid-ttl"
+        ),
         refresh=_as_bool(refresh, default=False),
         allow_stale=_as_bool(allow_stale, default=False),
         invalidate_cache=_as_bool(invalidate_cache, default=False),
@@ -379,7 +421,8 @@ def export_configuration(values: dict[str, object]) -> dict[str, object]:
     The secret field is always exported as an empty string.
     """
 
-    exported: dict[str, object] = {"github_token": ""}
+    blank = ""
+    exported: dict[str, object] = {"github_token": blank}
     for key in _EXPORT_KEYS:
         if key not in values:
             continue

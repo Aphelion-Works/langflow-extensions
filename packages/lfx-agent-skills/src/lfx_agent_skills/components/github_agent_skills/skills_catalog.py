@@ -4,7 +4,11 @@ from lfx.custom.custom_component.component import Component
 from lfx.io import MessageTextInput, Output
 from lfx.schema.data import Data
 
-from lfx_agent_skills.component_support import execute, operator_inputs, provenance_status
+from lfx_agent_skills.component_support import (
+    execute,
+    operator_inputs,
+    provenance_status,
+)
 from lfx_agent_skills.service import SERVICE
 
 
@@ -47,6 +51,11 @@ class GitHubSkillsCatalogComponent(Component):
 
     def list_skills(self) -> Data:
         query = getattr(self, "query", None)
-        payload = execute(self, lambda source: SERVICE.list_skills(source, None if query is None else str(query)))
+        payload = execute(
+            self,
+            lambda source: SERVICE.list_skills(
+                source, None if query is None else str(query)
+            ),
+        )
         self.status = provenance_status(payload)
         return Data(data=payload)

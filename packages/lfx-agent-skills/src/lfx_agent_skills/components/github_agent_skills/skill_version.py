@@ -4,7 +4,11 @@ from lfx.custom.custom_component.component import Component
 from lfx.io import MessageTextInput, Output
 from lfx.schema.data import Data
 
-from lfx_agent_skills.component_support import execute, operator_inputs, provenance_status
+from lfx_agent_skills.component_support import (
+    execute,
+    operator_inputs,
+    provenance_status,
+)
 from lfx_agent_skills.service import SERVICE
 
 
@@ -44,7 +48,9 @@ class GitHubSkillVersionComponent(Component):
 
     def get_skill_version(self) -> Data:
         skill_id = getattr(self, "skill_id", None)
-        text = None if skill_id is None or str(skill_id).strip() == "" else str(skill_id)
+        text = (
+            None if skill_id is None or str(skill_id).strip() == "" else str(skill_id)
+        )
         payload = execute(self, lambda source: SERVICE.get_version(source, text))
         self.status = provenance_status(payload)
         return Data(data=payload)

@@ -8,7 +8,12 @@ from dataclasses import dataclass
 from lfx_agent_skills.cache import GLOBAL_CACHE, ContentCache
 from lfx_agent_skills.catalog import catalog_entry, parse_skill_file, select_skill_paths
 from lfx_agent_skills.config import SkillSource
-from lfx_agent_skills.errors import GitHubError, PathPolicyError, SkillParseError, SkillsError
+from lfx_agent_skills.errors import (
+    GitHubError,
+    PathPolicyError,
+    SkillParseError,
+    SkillsError,
+)
 from lfx_agent_skills.github_client import GitHubClient
 from lfx_agent_skills.parser import MAX_SKILL_BYTES, ParsedSkill
 from lfx_agent_skills.resource_policy import (
@@ -35,7 +40,9 @@ class SkillService:
     def __init__(self, cache: ContentCache | None = None) -> None:
         self.cache = cache or GLOBAL_CACHE
 
-    def list_skills(self, source: SkillSource, query: str | None = None) -> dict[str, object]:
+    def list_skills(
+        self, source: SkillSource, query: str | None = None
+    ) -> dict[str, object]:
         self._prepare(source)
         revision = self._revision(source)
         client = self._client(source)
@@ -52,19 +59,30 @@ class SkillService:
                 skipped.append({"path": path, "reason": str(exc)})
                 continue
             except GitHubError as exc:
-                if exc.code not in {"not-found", "not-a-file", "invalid-content", "too-large", "not-inline", "symlink", "submodule"}:
+                if exc.code not in {
+                    "not-found",
+                    "not-a-file",
+                    "invalid-content",
+                    "too-large",
+                    "not-inline",
+                    "symlink",
+                    "submodule",
+                }:
                     raise
                 skipped.append({"path": path, "reason": str(exc)})
                 continue
             skills.append(catalog_entry(path, parsed))
         needle = (query or "").strip().casefold()
         if len(needle) > _QUERY_LIMIT:
-            raise PathPolicyError("Skill search text is too long.", code="invalid-query")
+            raise PathPolicyError(
+                "Skill search text is too long.", code="invalid-query"
+            )
         if needle:
             skills = [
                 skill
                 for skill in skills
-                if needle in str(skill["name"]).casefold() or needle in str(skill["description"]).casefold()
+                if needle in str(skill["name"]).casefold()
+                or needle in str(skill["description"]).casefold()
             ]
         names: dict[str, int] = {}
         for skill in skills:
@@ -104,7 +122,9 @@ class SkillService:
         )
         return payload
 
-    def read_reference(self, source: SkillSource, skill_id: str, resource_path: str) -> dict[str, object]:
+    def read_reference(
+        self, source: SkillSource, skill_id: str, resource_path: str
+    ) -> dict[str, object]:
         self._prepare(source)
         revision = self._revision(source)
         skill_path = self._skill_markdown_path(source, skill_id)
@@ -121,9 +141,13 @@ class SkillService:
         try:
             text = data.decode("utf-8")
         except UnicodeDecodeError:
-            raise SkillParseError("Resource is not UTF-8 text.", code="invalid-encoding") from None
+            raise SkillParseError(
+                "Resource is not UTF-8 text.", code="invalid-encoding"
+            ) from None
         if "\x00" in text:
-            raise SkillParseError("Resource is not a text file.", code="binary-rejected")
+            raise SkillParseError(
+                "Resource is not a text file.", code="binary-rejected"
+            )
         payload = self._provenance(source, revision)
         payload.update(
             {
@@ -136,7 +160,9 @@ class SkillService:
         )
         return payload
 
-    def get_version(self, source: SkillSource, skill_id: str | None = None) -> dict[str, object]:
+    def get_version(
+        self, source: SkillSource, skill_id: str | None = None
+    ) -> dict[str, object]:
         self._prepare(source)
         revision = self._revision(source)
         payload = self._provenance(source, revision)
@@ -155,7 +181,9 @@ class SkillService:
             self.cache.clear(source.auth_fingerprint)
 
     def _client(self, source: SkillSource) -> GitHubClient:
-        return GitHubClient(source.endpoint, source.token, timeout=source.timeout_seconds)
+        return GitHubClient(
+            source.endpoint, source.token, timeout=source.timeout_seconds
+        )
 
     def _revision(self, source: SkillSource) -> _Revision:
         key = (
@@ -167,7 +195,9 @@ class SkillService:
             "pin",
         )
         if not source.refresh:
-            cached = self.cache.get_pin(key, ttl_seconds=source.ttl_seconds, allow_expired=False)
+            cached = self.cache.get_pin(
+                key, ttl_seconds=source.ttl_seconds, allow_expired=False
+            )
             if cached is not None:
                 return _Revision(
                     commit=str(cached.payload),
@@ -176,10 +206,14 @@ class SkillService:
                     cached=True,
                 )
         try:
-            commit = self._client(source).resolve_commit(source.owner, source.repo, source.requested_ref)
+            commit = self._client(source).resolve_commit(
+                source.owner, source.repo, source.requested_ref
+            )
         except GitHubError:
             if source.allow_stale:
-                stale = self.cache.get_pin(key, ttl_seconds=source.ttl_seconds, allow_expired=True)
+                stale = self.cache.get_pin(
+                    key, ttl_seconds=source.ttl_seconds, allow_expired=True
+                )
                 if stale is not None:
                     return _Revision(
                         commit=str(stale.payload),
@@ -191,23 +225,38 @@ class SkillService:
         self.cache.put_pin(key, commit)
         return _Revision(commit=commit, age_seconds=0, stale=False, cached=False)
 
-    def _tree(self, source: SkillSource, client: GitHubClient, revision: _Revision) -> dict:
+    def _tree(
+        self, source: SkillSource, client: GitHubClient, revision: _Revision
+    ) -> dict:
         commit = revision.commit
-        key = (source.endpoint.origin, source.owner, source.repo, commit, ":tree", source.auth_fingerprint)
+        key = (
+            source.endpoint.origin,
+            source.owner,
+            source.repo,
+            commit,
+            ":tree",
+            source.auth_fingerprint,
+        )
         if not source.refresh:
-            cached = self.cache.get(key, ttl_seconds=source.ttl_seconds, allow_expired=False)
+            cached = self.cache.get(
+                key, ttl_seconds=source.ttl_seconds, allow_expired=False
+            )
             if cached is not None and isinstance(cached.payload, bytes):
                 return json.loads(cached.payload.decode("utf-8"))
         try:
             payload = client.get_tree(source.owner, source.repo, commit)
         except GitHubError:
             if source.allow_stale:
-                stale = self.cache.get(key, ttl_seconds=source.ttl_seconds, allow_expired=True)
+                stale = self.cache.get(
+                    key, ttl_seconds=source.ttl_seconds, allow_expired=True
+                )
                 if stale is not None and isinstance(stale.payload, bytes):
                     revision.stale = True
                     return json.loads(stale.payload.decode("utf-8"))
             raise
-        self.cache.put(key, json.dumps(payload, sort_keys=True).encode("utf-8"), etag=None)
+        self.cache.put(
+            key, json.dumps(payload, sort_keys=True).encode("utf-8"), etag=None
+        )
         return payload
 
     def _load_skill_file(
@@ -217,7 +266,9 @@ class SkillService:
         revision: _Revision,
         path: str,
     ) -> ParsedSkill:
-        data = self._read_bytes(source, client, revision, path, max_bytes=MAX_SKILL_BYTES)
+        data = self._read_bytes(
+            source, client, revision, path, max_bytes=MAX_SKILL_BYTES
+        )
         return parse_skill_file(path, data, repo=source.repo)
 
     def _read_bytes(
@@ -230,11 +281,26 @@ class SkillService:
         max_bytes: int,
     ) -> bytes:
         commit = revision.commit
-        key = (source.endpoint.origin, source.owner, source.repo, commit, path, source.auth_fingerprint)
-        cached = None if source.refresh else self.cache.get(key, ttl_seconds=source.ttl_seconds, allow_expired=False)
+        key = (
+            source.endpoint.origin,
+            source.owner,
+            source.repo,
+            commit,
+            path,
+            source.auth_fingerprint,
+        )
+        cached = (
+            None
+            if source.refresh
+            else self.cache.get(
+                key, ttl_seconds=source.ttl_seconds, allow_expired=False
+            )
+        )
         if cached is not None and isinstance(cached.payload, bytes):
             return cached.payload
-        expired = self.cache.get(key, ttl_seconds=source.ttl_seconds, allow_expired=True)
+        expired = self.cache.get(
+            key, ttl_seconds=source.ttl_seconds, allow_expired=True
+        )
         etag = expired.etag if expired is not None else None
         try:
             fetched = client.get_file(
@@ -246,7 +312,11 @@ class SkillService:
                 max_bytes=max_bytes,
             )
         except GitHubError:
-            fallback = expired if expired is not None and isinstance(expired.payload, bytes) else None
+            fallback = (
+                expired
+                if expired is not None and isinstance(expired.payload, bytes)
+                else None
+            )
             if source.allow_stale and fallback is not None:
                 revision.stale = True
                 return fallback.payload
@@ -255,7 +325,9 @@ class SkillService:
             if expired is not None and isinstance(expired.payload, bytes):
                 self.cache.touch(key, etag=fetched.etag)
                 return expired.payload
-            raise GitHubError("GitHub returned not-modified without a cached file.", code="cache-miss")
+            raise GitHubError(
+                "GitHub returned not-modified without a cached file.", code="cache-miss"
+            )
         self.cache.put(key, fetched.body, etag=fetched.etag)
         return fetched.body
 
@@ -265,7 +337,9 @@ class SkillService:
             return "SKILL.md"
         return f"{directory}/SKILL.md"
 
-    def _provenance(self, source: SkillSource, revision: _Revision) -> dict[str, object]:
+    def _provenance(
+        self, source: SkillSource, revision: _Revision
+    ) -> dict[str, object]:
         return {
             "repository": source.repository,
             "api_host": source.endpoint.host,

@@ -38,7 +38,9 @@ class FileFetch:
 class GitHubClient:
     """GET-only client bound to one endpoint and one optional token."""
 
-    def __init__(self, endpoint: Endpoint, token: str | None, *, timeout: float) -> None:
+    def __init__(
+        self, endpoint: Endpoint, token: str | None, *, timeout: float
+    ) -> None:
         self._endpoint = endpoint
         self._token = token
         self._timeout = timeout
@@ -48,10 +50,18 @@ class GitHubClient:
         return f"GitHubClient(origin={self._endpoint.origin!r}, auth={auth})"
 
     def resolve_commit(self, owner: str, repo: str, ref: str) -> str:
-        payload = self._get_json(f"/repos/{_seg(owner)}/{_seg(repo)}/commits/{_seg(ref)}")
+        payload = self._get_json(
+            f"/repos/{_seg(owner)}/{_seg(repo)}/commits/{_seg(ref)}"
+        )
         sha = payload.get("sha") if isinstance(payload, dict) else None
-        if not isinstance(sha, str) or len(sha) != 40 or any(char not in "0123456789abcdef" for char in sha):
-            raise GitHubError("GitHub did not return an immutable commit SHA.", code="invalid-commit")
+        if (
+            not isinstance(sha, str)
+            or len(sha) != 40
+            or any(char not in "0123456789abcdef" for char in sha)
+        ):
+            raise GitHubError(
+                "GitHub did not return an immutable commit SHA.", code="invalid-commit"
+            )
         return sha
 
     def get_tree(self, owner: str, repo: str, commit: str) -> dict:
@@ -60,7 +70,9 @@ class GitHubClient:
             max_bytes=_MAX_TREE_BYTES,
         )
         if not isinstance(payload, dict) or not isinstance(payload.get("tree"), list):
-            raise GitHubError("GitHub tree response was incomplete.", code="invalid-tree")
+            raise GitHubError(
+                "GitHub tree response was incomplete.", code="invalid-tree"
+            )
         return payload
 
     def get_file(
@@ -86,14 +98,20 @@ class GitHubClient:
         try:
             payload = json.loads(body.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError):
-            raise GitHubError("GitHub file response was not valid JSON.", code="invalid-response") from None
+            raise GitHubError(
+                "GitHub file response was not valid JSON.", code="invalid-response"
+            ) from None
         if not isinstance(payload, dict):
             raise GitHubError("GitHub path is not a file.", code="not-a-file")
         entry_type = payload.get("type")
         if entry_type == "symlink":
-            raise GitHubError("GitHub path is a symlink and was not followed.", code="symlink")
+            raise GitHubError(
+                "GitHub path is a symlink and was not followed.", code="symlink"
+            )
         if entry_type == "submodule":
-            raise GitHubError("GitHub path is a submodule and was not followed.", code="submodule")
+            raise GitHubError(
+                "GitHub path is a submodule and was not followed.", code="submodule"
+            )
         if entry_type != "file":
             raise GitHubError("GitHub path is not a file.", code="not-a-file")
         size = payload.get("size")
@@ -109,18 +127,26 @@ class GitHubClient:
         try:
             decoded = base64.b64decode("".join(content.split()), validate=True)
         except (ValueError, TypeError):
-            raise GitHubError("GitHub file content could not be decoded.", code="invalid-content") from None
+            raise GitHubError(
+                "GitHub file content could not be decoded.", code="invalid-content"
+            ) from None
         if len(decoded) > max_bytes:
             raise GitHubError("GitHub file exceeds the size limit.", code="too-large")
         return FileFetch(not_modified=False, body=decoded, etag=headers.get("etag"))
 
-    def _get_json(self, path: str, *, max_bytes: int = _MAX_ERROR_BYTES * 8) -> dict | list:
-        status, headers, body = self._request(path, accept=_JSON_ACCEPT, etag=None, max_bytes=max_bytes)
+    def _get_json(
+        self, path: str, *, max_bytes: int = _MAX_ERROR_BYTES * 8
+    ) -> dict | list:
+        status, headers, body = self._request(
+            path, accept=_JSON_ACCEPT, etag=None, max_bytes=max_bytes
+        )
         self._raise_for_status(status, headers, body)
         try:
             return json.loads(body.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError):
-            raise GitHubError("GitHub response was not valid JSON.", code="invalid-response") from None
+            raise GitHubError(
+                "GitHub response was not valid JSON.", code="invalid-response"
+            ) from None
 
     def _request(
         self,
@@ -131,7 +157,10 @@ class GitHubClient:
         max_bytes: int,
     ) -> tuple[int, dict[str, str], bytes]:
         if not path.startswith("/repos/"):
-            raise GitHubError("Refusing a request outside the GitHub repository API.", code="invalid-request")
+            raise GitHubError(
+                "Refusing a request outside the GitHub repository API.",
+                code="invalid-request",
+            )
         headers = {
             "Accept": accept,
             "User-Agent": _USER_AGENT,
@@ -152,11 +181,15 @@ class GitHubClient:
                     context=ssl.create_default_context(),
                 )
             else:
-                connection = http.client.HTTPConnection(endpoint.host, endpoint.port, timeout=self._timeout)
+                connection = http.client.HTTPConnection(
+                    endpoint.host, endpoint.port, timeout=self._timeout
+                )
             connection.request("GET", path, headers=headers)
             response = connection.getresponse()
             status = response.status
-            response_headers = {key.lower(): value for key, value in response.getheaders()}
+            response_headers = {
+                key.lower(): value for key, value in response.getheaders()
+            }
             if status in _REDIRECTS:
                 response.read(_MAX_ERROR_BYTES)
                 raise GitHubError(
@@ -169,7 +202,9 @@ class GitHubClient:
         except (TimeoutError, socket.timeout):
             raise GitHubError("GitHub request timed out.", code="timeout") from None
         except OSError:
-            raise GitHubError("GitHub request failed before a response was received.", code="network") from None
+            raise GitHubError(
+                "GitHub request failed before a response was received.", code="network"
+            ) from None
         finally:
             try:
                 connection.close()
@@ -177,7 +212,9 @@ class GitHubClient:
                 pass
         return status, response_headers, body
 
-    def _raise_for_status(self, status: int, headers: dict[str, str], body: bytes) -> None:
+    def _raise_for_status(
+        self, status: int, headers: dict[str, str], body: bytes
+    ) -> None:
         if 200 <= status < 300:
             return
         message = _safe_message(body, self._token)
@@ -188,7 +225,9 @@ class GitHubClient:
             )
         if status == 429 or _rate_limited(status, headers, message):
             retry_after = headers.get("retry-after", "")
-            suffix = f" Retry after {retry_after} seconds." if retry_after.isdigit() else ""
+            suffix = (
+                f" Retry after {retry_after} seconds." if retry_after.isdigit() else ""
+            )
             raise GitHubError(f"GitHub rate limit exceeded.{suffix}", code="rate-limit")
         if status == 403:
             raise GitHubError(
@@ -196,8 +235,13 @@ class GitHubClient:
                 code="forbidden",
             )
         if status == 404:
-            raise GitHubError("GitHub repository, reference, or path was not found.", code="not-found")
-        raise GitHubError(f"GitHub request failed with status {status}. {message}".strip(), code="github-error")
+            raise GitHubError(
+                "GitHub repository, reference, or path was not found.", code="not-found"
+            )
+        raise GitHubError(
+            f"GitHub request failed with status {status}. {message}".strip(),
+            code="github-error",
+        )
 
 
 def _seg(value: str) -> str:

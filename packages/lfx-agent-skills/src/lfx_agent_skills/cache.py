@@ -36,7 +36,9 @@ class _Entry:
 class ContentCache:
     """Bounded LRU cache. ``pins`` store a resolved commit for a moving ref."""
 
-    def __init__(self, *, max_entries: int = _MAX_ENTRIES, max_bytes: int = _MAX_BYTES) -> None:
+    def __init__(
+        self, *, max_entries: int = _MAX_ENTRIES, max_bytes: int = _MAX_BYTES
+    ) -> None:
         self._lock = threading.Lock()
         self._entries: OrderedDict[tuple, _Entry] = OrderedDict()
         self._pins: OrderedDict[tuple, _Entry] = OrderedDict()
@@ -44,7 +46,9 @@ class ContentCache:
         self._max_bytes = max_bytes
         self._bytes = 0
 
-    def get(self, key: tuple, *, ttl_seconds: int, allow_expired: bool) -> CacheHit | None:
+    def get(
+        self, key: tuple, *, ttl_seconds: int, allow_expired: bool
+    ) -> CacheHit | None:
         with self._lock:
             entry = self._entries.get(key)
             if entry is None:
@@ -54,9 +58,13 @@ class ContentCache:
             if expired and not allow_expired:
                 return None
             self._entries.move_to_end(key)
-            return CacheHit(payload=entry.payload, age_seconds=age, etag=entry.etag, stale=expired)
+            return CacheHit(
+                payload=entry.payload, age_seconds=age, etag=entry.etag, stale=expired
+            )
 
-    def get_pin(self, key: tuple, *, ttl_seconds: int, allow_expired: bool) -> CacheHit | None:
+    def get_pin(
+        self, key: tuple, *, ttl_seconds: int, allow_expired: bool
+    ) -> CacheHit | None:
         with self._lock:
             entry = self._pins.get(key)
             if entry is None:
@@ -66,7 +74,9 @@ class ContentCache:
             if expired and not allow_expired:
                 return None
             self._pins.move_to_end(key)
-            return CacheHit(payload=entry.payload, age_seconds=age, etag=entry.etag, stale=expired)
+            return CacheHit(
+                payload=entry.payload, age_seconds=age, etag=entry.etag, stale=expired
+            )
 
     def put(self, key: tuple, payload: bytes, *, etag: str | None) -> None:
         self._put(self._entries, key, payload, etag=etag, size=len(payload))
@@ -86,7 +96,9 @@ class ContentCache:
 
     def clear(self, auth_fingerprint: str | None = None) -> int:
         with self._lock:
-            removed = self._drop(self._entries, auth_fingerprint) + self._drop(self._pins, auth_fingerprint)
+            removed = self._drop(self._entries, auth_fingerprint) + self._drop(
+                self._pins, auth_fingerprint
+            )
             return removed
 
     def _put(
@@ -102,7 +114,9 @@ class ContentCache:
             previous = store.pop(key, None)
             if previous is not None and store is self._entries:
                 self._bytes -= previous.size
-            store[key] = _Entry(payload=payload, stored_at=time.monotonic(), etag=etag, size=size)
+            store[key] = _Entry(
+                payload=payload, stored_at=time.monotonic(), etag=etag, size=size
+            )
             if store is self._entries:
                 self._bytes += size
             self._evict()
@@ -114,7 +128,9 @@ class ContentCache:
         while len(self._pins) > self._max_entries:
             self._pins.popitem(last=False)
 
-    def _drop(self, store: OrderedDict[tuple, _Entry], auth_fingerprint: str | None) -> int:
+    def _drop(
+        self, store: OrderedDict[tuple, _Entry], auth_fingerprint: str | None
+    ) -> int:
         if auth_fingerprint is None:
             count = len(store)
             if store is self._entries:

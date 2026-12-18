@@ -5,7 +5,11 @@ from lfx.io import MessageTextInput, Output
 from lfx.schema.data import Data
 from lfx.schema.message import Message
 
-from lfx_agent_skills.component_support import execute, operator_inputs, provenance_status
+from lfx_agent_skills.component_support import (
+    execute,
+    operator_inputs,
+    provenance_status,
+)
 from lfx_agent_skills.service import SERVICE
 
 
@@ -66,4 +70,6 @@ class GitHubSkillLoaderComponent(Component):
 
     def _load(self) -> dict:
         skill_id = getattr(self, "skill_id", "")
-        return execute(self, lambda source: SERVICE.load_skill(source, str(skill_id or "")))
+        return execute(
+            self, lambda source: SERVICE.load_skill(source, str(skill_id or ""))
+        )

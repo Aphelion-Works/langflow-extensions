@@ -32,7 +32,13 @@ _OPERATOR_FIELD_NAMES = (
 def operator_inputs():
     """Return a fresh input list. Instances must not be shared across classes."""
 
-    from lfx.io import BoolInput, DropdownInput, IntInput, MessageTextInput, SecretStrInput
+    from lfx.io import (
+        BoolInput,
+        DropdownInput,
+        IntInput,
+        MessageTextInput,
+        SecretStrInput,
+    )
 
     return [
         MessageTextInput(
@@ -145,7 +151,9 @@ def source_from_component(component):
     return build_source(
         repository=str(values["repository"] or ""),
         git_ref=values["git_ref"] if values["git_ref"] is not None else "main",
-        skills_root=values["skills_root"] if values["skills_root"] is not None else "skills",
+        skills_root=values["skills_root"]
+        if values["skills_root"] is not None
+        else "skills",
         auth_mode=values["auth_mode"] or "public",
         github_token=values["github_token"],
         token_env_var=values["token_env_var"],
@@ -169,7 +177,9 @@ def execute(component, action):
     except Exception as exc:
         token = _value(component, "github_token")
         raise ValueError(_redact(str(exc), token)) from None
-    return run_safely(lambda: action(source), [source.token, _value(component, "github_token")])
+    return run_safely(
+        lambda: action(source), [source.token, _value(component, "github_token")]
+    )
 
 
 def configuration_for_export(component) -> dict[str, object]:
@@ -182,7 +192,9 @@ def configuration_for_export(component) -> dict[str, object]:
 
 def provenance_status(payload: dict) -> str:
     freshness = payload.get("freshness", {})
-    state = "stale" if isinstance(freshness, dict) and freshness.get("stale") else "fresh"
+    state = (
+        "stale" if isinstance(freshness, dict) and freshness.get("stale") else "fresh"
+    )
     return (
         f"{payload.get('repository')}@{payload.get('resolved_commit')} "
         f"root={payload.get('skills_root') or '/'} freshness={state}"
