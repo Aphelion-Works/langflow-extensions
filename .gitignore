@@ -11,3 +11,4 @@ build/
 .eggs/
 .coverage
 htmlcov/
+packages/lfx-m0-spike/dist/

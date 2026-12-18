@@ -16,3 +16,5 @@ Milestone 0 compatibility notes: [docs/milestone-0-compatibility.md](docs/milest
 Milestone 0 spike: [packages/lfx-m0-spike](packages/lfx-m0-spike/README.md).
 
 Install and test `lfx-agent-skills` from [packages/lfx-agent-skills/README.md](packages/lfx-agent-skills/README.md). Usage, security, compatibility, and the acceptance checklist are in `docs/`.
+
+Milestone 4 Desktop hardening (shared tooling, not an extension): [docs/compatibility.md](docs/compatibility.md), [macos-desktop-install.md](docs/macos-desktop-install.md), [desktop-acceptance-checklist.md](docs/desktop-acceptance-checklist.md). Example registry: [examples/providers.example.json](examples/providers.example.json). Backend check: `python scripts/check_desktop_backend.py`.

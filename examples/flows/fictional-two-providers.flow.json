@@ -1,0 +1,41 @@
+{
+  "name": "Fictional two-provider smoke (no credentials)",
+  "description": "Illustrates saved-flow provider identity using canonical names. Do not import production secrets.",
+  "data": {
+    "nodes": [
+      {
+        "id": "Agent-alpha",
+        "type": "Agent",
+        "data": {
+          "node": {
+            "template": {
+              "model_provider": {
+                "value": "Custom OpenAI 0000aa01"
+              },
+              "model_name": {
+                "value": "fictional-model-alpha"
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "Agent-beta",
+        "type": "Agent",
+        "data": {
+          "node": {
+            "template": {
+              "model_provider": {
+                "value": "Custom OpenAI 0000aa02"
+              },
+              "model_name": {
+                "value": "fictional-model-beta"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "edges": []
+  }
+}
