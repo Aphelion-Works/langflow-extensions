@@ -1,0 +1,5 @@
+# Coding Mini Langflow Desktop 1.13.5 venv pins (Milestone 4 record).
+# Install test tools separately in CI; do not upgrade these for unrelated work.
+lfx==1.13.5
+langflow==1.13.5
+langchain-openai==1.4.1
