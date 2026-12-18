@@ -50,7 +50,9 @@ def _parser() -> argparse.ArgumentParser:
     export.add_argument("--providers", type=Path, default=None)
     export.set_defaults(func=_export)
 
-    sync = commands.add_parser("sync", help="Export, then git commit (and optional push).")
+    sync = commands.add_parser(
+        "sync", help="Export, then git commit (and optional push)."
+    )
     sync.add_argument("--repo", type=Path, required=True)
     sync.add_argument("--flows-dir", type=Path, default=Path("flows"))
     sync.add_argument("--providers", type=Path, default=DEFAULT_REGISTRY)
@@ -83,7 +85,9 @@ def _export(args: argparse.Namespace) -> int:
     client = _client(args)
     results = export_flows(client, dest=args.dest, project=args.project)
     if args.providers:
-        write_provider_registry(source=args.providers, dest=args.dest / "providers" / "registry.json")
+        write_provider_registry(
+            source=args.providers, dest=args.dest / "providers" / "registry.json"
+        )
     for item in results:
         print(f"{item.status}\t{item.flow_id}\t{item.name}\t{item.path}")
     return 0
@@ -131,7 +135,10 @@ def _doctor(args: argparse.Namespace) -> int:
         raise BackupError(f"Backend not reachable: {exc}") from exc
     print(json.dumps(payload, sort_keys=True))
     if not args.api_key:
-        print("LANGFLOW_API_KEY is not set; export and restore require it.", file=sys.stderr)
+        print(
+            "LANGFLOW_API_KEY is not set; export and restore require it.",
+            file=sys.stderr,
+        )
         return 1
     return 0
 

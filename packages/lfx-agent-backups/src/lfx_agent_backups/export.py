@@ -40,7 +40,9 @@ def export_flows(
     for summary in flows:
         flow_id = str(summary.id)
         try:
-            results.append(_export_one(client, flow_id=flow_id, name=summary.name, dest=dest))
+            results.append(
+                _export_one(client, flow_id=flow_id, name=summary.name, dest=dest)
+            )
         except BackupError as exc:
             results.append(
                 ExportResult(
