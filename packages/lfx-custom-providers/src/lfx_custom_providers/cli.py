@@ -1,7 +1,6 @@
 """Command line for the custom provider registry.
 
-The visual manager is a later milestone. These commands are the scriptable
-interface: add, list, rename, remove, export, import, build, and install.
+Scriptable interface for the registry plus a loopback visual manager.
 """
 
 from __future__ import annotations
@@ -111,6 +110,14 @@ def _parser() -> argparse.ArgumentParser:
     install.add_argument("--wheel", type=Path, required=True)
     install.add_argument("--dry-run", action="store_true")
     install.set_defaults(func=_install)
+
+    manager = commands.add_parser(
+        "serve",
+        help="Start the loopback-only provider manager web UI.",
+    )
+    manager.add_argument("--host", default="127.0.0.1")
+    manager.add_argument("--port", type=int, default=8765)
+    manager.set_defaults(func=_serve)
     return parser
 
 
@@ -218,6 +225,15 @@ def _install(args: argparse.Namespace) -> int:
         "This command does not quit the app. "
         "The previous wheel, if any, is in the build output rollback directory."
     )
+    return 0
+
+
+def _serve(args: argparse.Namespace) -> int:
+    from lfx_custom_providers.manager_web import serve
+
+    if args.host not in {"127.0.0.1", "::1"}:
+        raise RegistryError("The manager may bind only to loopback addresses.")
+    serve(host=args.host, port=args.port, config=args.config)
     return 0
 
 

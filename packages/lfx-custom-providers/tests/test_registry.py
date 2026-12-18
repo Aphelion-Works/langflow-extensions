@@ -66,6 +66,16 @@ def test_remove_requires_confirmation_and_save_is_atomic(tmp_path: Path) -> None
     assert "Two" in path.read_text(encoding="utf-8")
 
 
+def test_update_base_url_keeps_identity(tmp_path: Path) -> None:
+    registry = Registry(tmp_path / "registry.json")
+    provider = registry.add("Endpoint", base_url="http://127.0.0.1:8000")
+    updated = registry.update_base_url(provider.id, "http://127.0.0.1:9000/v1")
+    assert updated.id == provider.id
+    assert updated.canonical_name == provider.canonical_name
+    assert updated.base_url_variable == provider.base_url_variable
+    assert updated.base_url == "http://127.0.0.1:9000/v1"
+
+
 def test_rejects_builtin_display_names_and_bad_urls(tmp_path: Path) -> None:
     registry = Registry(tmp_path / "registry.json")
     with pytest.raises(RegistryError, match="built-in"):

@@ -159,6 +159,23 @@ class Registry:
         self.providers[index] = renamed
         return renamed
 
+    def update_base_url(self, provider_id: str, base_url: str | None) -> Provider:
+        index = self._index(provider_id)
+        current = self.providers[index]
+        normalized = _optional_base_url(base_url)
+        updated = Provider(
+            id=current.id,
+            canonical_name=current.canonical_name,
+            display_name=current.display_name,
+            kind=current.kind,
+            base_url_variable=current.base_url_variable,
+            api_key_variable=current.api_key_variable,
+            base_url=normalized,
+            tool_calling=current.tool_calling,
+        )
+        self.providers[index] = updated
+        return updated
+
     def remove(self, provider_id: str) -> Provider:
         index = self._index(provider_id)
         return self.providers.pop(index)
