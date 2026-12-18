@@ -30,19 +30,17 @@ jobs:
           python -m pip install -r requirements/desktop-pins.txt
       - name: Build release artifacts
         shell: bash
-        env:
-          PYTHONPATH: packages/lfx-custom-providers/src
         run: python scripts/release_build.py --outdir dist/release
-      - name: Smoke install custom wheel in a clean venv
+      - name: Smoke install spike wheel in a clean venv
         shell: bash
         run: |
           set -euo pipefail
           python -m venv "$RUNNER_TEMP/smoke"
           "$RUNNER_TEMP/smoke/bin/pip" install --upgrade pip
           "$RUNNER_TEMP/smoke/bin/pip" install -r requirements/desktop-pins.txt
-          wheel=$(ls dist/release/lfx_custom_providers-*.whl | tail -n 1)
+          wheel=$(find dist/release -maxdepth 1 -name 'lfx_m0_spike-*.whl' -print | sort | tail -n 1)
           "$RUNNER_TEMP/smoke/bin/pip" install --force-reinstall --no-deps "$wheel"
-          "$RUNNER_TEMP/smoke/bin/python" -c "import importlib.metadata as m; print(m.version('lfx-custom-providers'))"
+          "$RUNNER_TEMP/smoke/bin/python" -c "import importlib.metadata as m; print(m.version('lfx-m0-spike'))"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: langflow-extension-wheels
