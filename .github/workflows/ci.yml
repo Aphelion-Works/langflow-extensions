@@ -33,4 +33,33 @@ jobs:
           python -m pip install -r requirements/desktop-pins.txt
       - name: Run release integration tests
         shell: bash
+<<<<<<< HEAD
         run: python -m pytest -q tests/integration
+=======
+        run: python -m pytest -q tests/integration
+
+  agent-backups:
+    name: agent backup tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install pytest==8.4.2
+          python -m pip install -r requirements/desktop-pins.txt
+          python -m pip install langflow-sdk==0.4.0
+          python -m pip install -e packages/lfx-agent-backups
+      - name: Run package tests
+        shell: bash
+        working-directory: packages/lfx-agent-backups
+        run: python -m pytest -q
+>>>>>>> e554a07 (feat: add Langflow agent backup to Git tooling)
