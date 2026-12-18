@@ -18,7 +18,14 @@ def test_manifest_is_a_single_v1_bundle():
     assert manifest["id"] == "lfx-agent-skills"
     assert manifest["version"] == pyproject["project"]["version"] == "0.1.0"
     assert manifest["lfx"]["compat"] == ["1"]
-    assert manifest["bundles"] == [{"name": "github_agent_skills", "path": "components/github_agent_skills"}]
+    assert manifest["bundles"] == [
+        {
+            "name": "github_agent_skills",
+            "display_name": "GitHub Agent Skills",
+            "icon": "Github",
+            "path": "components/github_agent_skills",
+        }
+    ]
     assert "providers" not in manifest
     dependencies = pyproject["project"]["dependencies"]
     assert dependencies == ["lfx>=1.13.0,<1.14"]

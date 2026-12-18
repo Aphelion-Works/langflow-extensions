@@ -10,6 +10,8 @@
   "bundles": [
     {
       "name": "github_agent_skills",
+      "display_name": "GitHub Agent Skills",
+      "icon": "Github",
       "path": "components/github_agent_skills"
     }
   ]

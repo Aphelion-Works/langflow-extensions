@@ -5,6 +5,7 @@ from lfx.io import MessageTextInput, Output
 from lfx.schema.data import Data
 from lfx.schema.message import Message
 
+from lfx_agent_skills.branding import GITHUB_BRAND_ICON
 from lfx_agent_skills.component_support import (
     execute,
     operator_inputs,
@@ -19,7 +20,7 @@ class GitHubSkillReferenceComponent(Component):
         "Read one approved text reference from inside a skill directory. "
         "Paths outside that directory are rejected. Repository scripts are not executed."
     )
-    icon = "Github"
+    icon = GITHUB_BRAND_ICON
     documentation = "https://agentskills.io/specification"
 
     inputs = [

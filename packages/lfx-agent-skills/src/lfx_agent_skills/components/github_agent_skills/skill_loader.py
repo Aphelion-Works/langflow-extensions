@@ -5,6 +5,7 @@ from lfx.io import MessageTextInput, Output
 from lfx.schema.data import Data
 from lfx.schema.message import Message
 
+from lfx_agent_skills.branding import GITHUB_BRAND_ICON
 from lfx_agent_skills.component_support import (
     execute,
     operator_inputs,
@@ -20,7 +21,7 @@ class GitHubSkillLoaderComponent(Component):
         "Wire Skill instructions into a Prompt Template for a fixed skill. "
         "In Tool Mode, the agent supplies only the skill id from list_skills."
     )
-    icon = "Github"
+    icon = GITHUB_BRAND_ICON
     documentation = "https://agentskills.io/specification"
 
     inputs = [
