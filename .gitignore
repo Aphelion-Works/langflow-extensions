@@ -8,5 +8,6 @@ venv/
 dist/
 build/
 *.egg-info/
+.eggs/
 .coverage
 htmlcov/
