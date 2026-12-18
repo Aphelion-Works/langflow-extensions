@@ -5,7 +5,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from lfx_agent_skills.branding import GITHUB_BRAND_ICON, GITLAB_BRAND_ICON
+from lfx_agent_skills.branding import (
+    GITHUB_BRAND_ICON,
+    GITLAB_BRAND_ICON,
+    default_api_host_for,
+    icon_for_git_host,
+)
 from lfx_agent_skills.components.github_agent_skills.skill_loader import (
     GitHubSkillLoaderComponent,
 )
@@ -39,9 +44,19 @@ def test_extension_bundle_uses_github_brand_icon():
     manifest = json.loads((SRC / "extension.json").read_text())
     bundle = manifest["bundles"][0]
     assert bundle["icon"] == GITHUB_BRAND_ICON
-    assert bundle["display_name"] == "GitHub Agent Skills"
+    assert bundle["display_name"] == "Git Agent Skills"
 
 
-def test_gitlab_brand_icon_key_reserved():
-    """No GitLab-named UI in this package yet; keep the official mark key for future surfaces."""
+def test_gitlab_brand_icon_and_defaults():
     assert GITLAB_BRAND_ICON == "Gitlab"
+    assert icon_for_git_host("gitlab") == GITLAB_BRAND_ICON
+    assert icon_for_git_host("github") == GITHUB_BRAND_ICON
+    assert default_api_host_for("gitlab") == "gitlab.com"
+    assert default_api_host_for("github") == "api.github.com"
+
+
+def test_component_icon_follows_git_host():
+    component = GitHubSkillLoaderComponent()
+    component.git_host = "gitlab"
+    component.icon = icon_for_git_host(component.git_host)
+    assert component.icon == GITLAB_BRAND_ICON

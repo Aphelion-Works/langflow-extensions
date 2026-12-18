@@ -1,7 +1,9 @@
 import pytest
 from lfx_agent_skills.config import (
+    DEFAULT_GITLAB_API_HOST,
     build_source,
     export_configuration,
+    parse_git_host,
     parse_git_ref,
     parse_repository,
     validate_api_host,
@@ -76,6 +78,20 @@ def test_host_policy_blocks_private_addresses_and_allows_loopback():
     local = validate_api_host("127.0.0.1:9")
     assert local.https is False
     assert local.port == 9
+
+
+def test_git_host_defaults_and_validation():
+    assert parse_git_host("github") == "github"
+    assert parse_git_host("gitlab") == "gitlab"
+    with pytest.raises(ConfigError):
+        parse_git_host("bitbucket")
+    gitlab_source = build_source(
+        repository="example-org/agent-skills",
+        git_host="gitlab",
+        resolver=lambda *_args: [],
+    )
+    assert gitlab_source.git_host == "gitlab"
+    assert gitlab_source.endpoint.host == DEFAULT_GITLAB_API_HOST
 
 
 def test_public_mode_drops_tokens_and_export_strips_them():

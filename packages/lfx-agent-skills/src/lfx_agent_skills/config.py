@@ -27,6 +27,8 @@ _ENV_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,127}$")
 _EXT_RE = re.compile(r"^[a-z0-9]{1,8}$")
 
 DEFAULT_API_HOST = "api.github.com"
+DEFAULT_GITLAB_API_HOST = "gitlab.com"
+GIT_HOSTS = frozenset({"github", "gitlab"})
 DEFAULT_EXTENSIONS = frozenset(
     {"md", "txt", "yaml", "yml", "json", "csv", "toml", "rst"}
 )
@@ -59,6 +61,7 @@ class Endpoint:
 class SkillSource:
     """One approved repository, root, revision policy, and credential."""
 
+    git_host: str
     endpoint: Endpoint
     owner: str
     repo: str
@@ -112,7 +115,7 @@ def parse_repository(value: str) -> tuple[str, str]:
         or not _REPO_RE.fullmatch(parts[1])
     ):
         raise ConfigError(
-            "Repository must look like owner/name using GitHub's name rules.",
+            "Repository must look like owner/name using the forge's name rules.",
             code="invalid-repository",
         )
     if parts[1] in {".", ".."}:
@@ -235,7 +238,7 @@ def validate_api_host(
             "A custom API port is only accepted for loopback tests.",
             code="invalid-host",
         )
-    if host == DEFAULT_API_HOST:
+    if host in {DEFAULT_API_HOST, DEFAULT_GITLAB_API_HOST}:
         return Endpoint(host=host, port=443, https=True)
     if loopback:
         return Endpoint(host=host, port=port or 80, https=False)
@@ -263,7 +266,7 @@ def _reject_nonpublic_resolution(host: str, resolver: Resolver) -> None:
             or address.is_unspecified
         ):
             raise ConfigError(
-                "API host resolves to a blocked address. Use api.github.com or a public enterprise host.",
+                "API host resolves to a blocked address. Use api.github.com, gitlab.com, or a public enterprise host.",
                 code="invalid-host",
             )
 
@@ -301,7 +304,7 @@ def resolve_token(
     if token_value and str(token_value).strip():
         return _validate_token(str(token_value))
     raise ConfigError(
-        "Token mode requires a read-only GitHub token in the secret field or token_env_var.",
+        "Token mode requires a read-only personal access token in the secret field or token_env_var.",
         code="missing-token",
     )
 
@@ -309,13 +312,23 @@ def resolve_token(
 def _validate_token(value: str) -> str:
     token = value.strip()
     if any(char.isspace() for char in token) or len(token) > 512 or len(token) < 8:
-        raise ConfigError("The GitHub token value is not usable.", code="invalid-auth")
+        raise ConfigError("The access token value is not usable.", code="invalid-auth")
     return token
+
+
+def parse_git_host(value: str | None) -> str:
+    host = (value or "github").strip().lower()
+    if host not in GIT_HOSTS:
+        raise ConfigError(
+            "Git host must be github or gitlab.", code="invalid-git-host"
+        )
+    return host
 
 
 def build_source(
     *,
     repository: str,
+    git_host: str | None = "github",
     git_ref: str | None = "main",
     skills_root: str | None = "skills",
     auth_mode: str | None = "public",
@@ -337,6 +350,12 @@ def build_source(
     from lfx_agent_skills.resource_policy import normalize_root
 
     owner, repo = parse_repository(repository)
+    forge = parse_git_host(git_host)
+    resolved_host = api_host
+    if resolved_host is None or not str(resolved_host).strip():
+        resolved_host = (
+            DEFAULT_GITLAB_API_HOST if forge == "gitlab" else DEFAULT_API_HOST
+        )
     try:
         token = resolve_token(
             auth_mode=auth_mode or "public",
@@ -351,7 +370,8 @@ def build_source(
             code="invalid-auth",
         ) from None
     return SkillSource(
-        endpoint=validate_api_host(api_host, resolver=resolver),
+        git_host=forge,
+        endpoint=validate_api_host(resolved_host, resolver=resolver),
         owner=owner,
         repo=repo,
         requested_ref=parse_git_ref(git_ref or "main"),
@@ -395,6 +415,7 @@ def build_source(
 
 
 _EXPORT_KEYS = (
+    "git_host",
     "repository",
     "git_ref",
     "skills_root",
@@ -440,7 +461,8 @@ def _credential_like(value: str) -> bool:
     lowered = value.lower()
     return (
         value.startswith("ghp_")
-        or value.startswith("github_pat_")
+        or         value.startswith("github_pat_")
+        or value.startswith("glpat-")
         or "bearer " in lowered
         or "sentinel-token" in lowered
     )

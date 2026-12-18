@@ -14,7 +14,7 @@ from lfx_agent_skills.errors import (
     SkillParseError,
     SkillsError,
 )
-from lfx_agent_skills.github_client import GitHubClient
+from lfx_agent_skills.remote_client import RepositoryClient, client_for_source
 from lfx_agent_skills.parser import MAX_SKILL_BYTES, ParsedSkill
 from lfx_agent_skills.resource_policy import (
     extension_allowed,
@@ -35,7 +35,7 @@ class _Revision:
 
 
 class SkillService:
-    """Shared GitHub, cache, and path policy used by every component."""
+    """Shared Git forge client, cache, and path policy used by every component."""
 
     def __init__(self, cache: ContentCache | None = None) -> None:
         self.cache = cache or GLOBAL_CACHE
@@ -180,10 +180,8 @@ class SkillService:
         if source.invalidate_cache:
             self.cache.clear(source.auth_fingerprint)
 
-    def _client(self, source: SkillSource) -> GitHubClient:
-        return GitHubClient(
-            source.endpoint, source.token, timeout=source.timeout_seconds
-        )
+    def _client(self, source: SkillSource) -> RepositoryClient:
+        return client_for_source(source)
 
     def _revision(self, source: SkillSource) -> _Revision:
         key = (
@@ -226,7 +224,7 @@ class SkillService:
         return _Revision(commit=commit, age_seconds=0, stale=False, cached=False)
 
     def _tree(
-        self, source: SkillSource, client: GitHubClient, revision: _Revision
+        self, source: SkillSource, client: RepositoryClient, revision: _Revision
     ) -> dict:
         commit = revision.commit
         key = (
@@ -262,7 +260,7 @@ class SkillService:
     def _load_skill_file(
         self,
         source: SkillSource,
-        client: GitHubClient,
+        client: RepositoryClient,
         revision: _Revision,
         path: str,
     ) -> ParsedSkill:
@@ -274,7 +272,7 @@ class SkillService:
     def _read_bytes(
         self,
         source: SkillSource,
-        client: GitHubClient,
+        client: RepositoryClient,
         revision: _Revision,
         path: str,
         *,

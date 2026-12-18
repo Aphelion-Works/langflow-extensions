@@ -5,6 +5,7 @@ from lfx.io import MessageTextInput, Output
 from lfx.schema.data import Data
 
 from lfx_agent_skills.branding import GITHUB_BRAND_ICON
+from lfx_agent_skills.component_forge import ForgeHostComponentMixin
 from lfx_agent_skills.component_support import (
     execute,
     operator_inputs,
@@ -13,7 +14,7 @@ from lfx_agent_skills.component_support import (
 from lfx_agent_skills.service import SERVICE
 
 
-class GitHubSkillVersionComponent(Component):
+class GitHubSkillVersionComponent(ForgeHostComponentMixin, Component):
     display_name = "GitHub Skill Version"
     description = (
         "Show the repository, requested ref, resolved commit, skill path, and cache freshness. "

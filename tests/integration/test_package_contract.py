@@ -21,7 +21,7 @@ def test_manifest_is_a_single_v1_bundle():
     assert manifest["bundles"] == [
         {
             "name": "github_agent_skills",
-            "display_name": "GitHub Agent Skills",
+            "display_name": "Git Agent Skills",
             "icon": "Github",
             "path": "components/github_agent_skills",
         }

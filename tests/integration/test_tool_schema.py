@@ -15,6 +15,7 @@ from lfx_agent_skills.components.github_agent_skills.skill_version import GitHub
 from lfx_agent_skills.components.github_agent_skills.skills_catalog import GitHubSkillsCatalogComponent  # noqa: E402
 
 OPERATOR_FIELDS = {
+    "git_host",
     "repository",
     "git_ref",
     "skills_root",

@@ -6,6 +6,7 @@ from lfx.schema.data import Data
 from lfx.schema.message import Message
 
 from lfx_agent_skills.branding import GITHUB_BRAND_ICON
+from lfx_agent_skills.component_forge import ForgeHostComponentMixin
 from lfx_agent_skills.component_support import (
     execute,
     operator_inputs,
@@ -14,7 +15,7 @@ from lfx_agent_skills.component_support import (
 from lfx_agent_skills.service import SERVICE
 
 
-class GitHubSkillLoaderComponent(Component):
+class GitHubSkillLoaderComponent(ForgeHostComponentMixin, Component):
     display_name = "GitHub Skill Loader"
     description = (
         "Load the full instructions for one approved skill. "

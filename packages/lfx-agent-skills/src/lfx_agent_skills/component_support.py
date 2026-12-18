@@ -11,6 +11,7 @@ from lfx_agent_skills.config import build_source, export_configuration
 from lfx_agent_skills.service import run_safely
 
 _OPERATOR_FIELD_NAMES = (
+    "git_host",
     "repository",
     "git_ref",
     "skills_root",
@@ -41,11 +42,18 @@ def operator_inputs():
     )
 
     return [
+        DropdownInput(
+            name="git_host",
+            display_name="Git host",
+            options=["github", "gitlab"],
+            value="github",
+            info="GitHub or GitLab (including self-managed). The agent cannot change the forge.",
+        ),
         MessageTextInput(
             name="repository",
             display_name="Repository",
             required=True,
-            info="Approved GitHub repository as owner/name. The agent cannot change this.",
+            info="Approved project as owner/name. The agent cannot change this.",
         ),
         MessageTextInput(
             name="git_ref",
@@ -69,11 +77,11 @@ def operator_inputs():
         ),
         SecretStrInput(
             name="github_token",
-            display_name="GitHub token",
+            display_name="Personal access token",
             password=True,
             advanced=True,
             load_from_db=False,
-            info="Read-only token (Contents: read). Prefer a Langflow global variable. Never shown to the agent.",
+            info="Read-only token for the selected Git host (GitHub Contents: read or GitLab read_api/read_repository). Never shown to the agent.",
         ),
         MessageTextInput(
             name="token_env_var",
@@ -83,10 +91,10 @@ def operator_inputs():
         ),
         MessageTextInput(
             name="api_host",
-            display_name="GitHub API host",
+            display_name="API host",
             value="api.github.com",
             advanced=True,
-            info="Hostname only. The default is api.github.com. The agent cannot change the host.",
+            info="Hostname only. Defaults to api.github.com or gitlab.com for GitLab.com. The agent cannot change the host.",
         ),
         IntInput(
             name="timeout_seconds",
@@ -114,7 +122,7 @@ def operator_inputs():
             display_name="Allow stale cache",
             value=False,
             advanced=True,
-            info="If GitHub cannot be reached, return the last copy from the same commit and mark it stale. A different commit is never substituted.",
+            info="If the Git host cannot be reached, return the last copy from the same commit and mark it stale. A different commit is never substituted.",
         ),
         BoolInput(
             name="invalidate_cache",
@@ -149,6 +157,7 @@ def operator_inputs():
 def source_from_component(component):
     values = {name: _value(component, name) for name in _OPERATOR_FIELD_NAMES}
     return build_source(
+        git_host=values["git_host"] or "github",
         repository=str(values["repository"] or ""),
         git_ref=values["git_ref"] if values["git_ref"] is not None else "main",
         skills_root=values["skills_root"]

@@ -6,6 +6,7 @@ from lfx.schema.data import Data
 from lfx.schema.message import Message
 
 from lfx_agent_skills.branding import GITHUB_BRAND_ICON
+from lfx_agent_skills.component_forge import ForgeHostComponentMixin
 from lfx_agent_skills.component_support import (
     execute,
     operator_inputs,
@@ -14,7 +15,7 @@ from lfx_agent_skills.component_support import (
 from lfx_agent_skills.service import SERVICE
 
 
-class GitHubSkillReferenceComponent(Component):
+class GitHubSkillReferenceComponent(ForgeHostComponentMixin, Component):
     display_name = "GitHub Skill Reference"
     description = (
         "Read one approved text reference from inside a skill directory. "

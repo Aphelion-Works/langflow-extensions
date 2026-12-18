@@ -9,3 +9,15 @@ GITHUB_BRAND_ICON = "Github"
 
 # Official GitLab mark (Lucide simple-icons gitlab in Langflow 1.13.x).
 GITLAB_BRAND_ICON = "Gitlab"
+
+
+def icon_for_git_host(git_host: str | None) -> str:
+    if (git_host or "github").strip().lower() == "gitlab":
+        return GITLAB_BRAND_ICON
+    return GITHUB_BRAND_ICON
+
+
+def default_api_host_for(git_host: str | None) -> str:
+    if (git_host or "github").strip().lower() == "gitlab":
+        return "gitlab.com"
+    return "api.github.com"
