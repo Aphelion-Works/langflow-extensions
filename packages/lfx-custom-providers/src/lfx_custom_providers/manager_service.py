@@ -357,9 +357,10 @@ def _validate_wheel_light(wheel: Path) -> dict[str, Any]:
                     target.write_bytes(archive.read(member))
             package_dir = root / package_prefix.rstrip("/")
             report = validate_extension(package_dir)
+            error_rows = report.errors.errors if hasattr(report.errors, "errors") else report.errors
             return {
                 "ok": report.ok,
-                "errors": [error.message for error in report.errors],
+                "errors": [error.message for error in error_rows],
             }
     except (OSError, zipfile.BadZipFile) as exc:
         return {"ok": False, "error": str(exc)}
