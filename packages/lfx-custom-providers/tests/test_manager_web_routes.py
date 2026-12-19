@@ -9,7 +9,12 @@ from unittest.mock import MagicMock
 import pytest
 from lfx_custom_providers.manager_service import ManagerService
 from lfx_custom_providers.manager_web import create_app, serve
-from wsgi_helpers import establish_session, post_form, wsgi_request
+from wsgi_helpers import (
+    establish_session,
+    mock_pip_install_only,
+    post_form,
+    wsgi_request,
+)
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 
@@ -43,7 +48,7 @@ def test_home_lists_providers_and_pending_banner(tmp_path: Path) -> None:
     assert b"warn" in body
 
 
-def test_edit_remove_import_apply_install_diagnostics(
+def test_edit_remove_import_save_diagnostics(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     service = _service(tmp_path)
@@ -103,22 +108,10 @@ def test_edit_remove_import_apply_install_diagnostics(
     )
     assert b"Imported" in page
 
-    cookie, token = establish_session(app, "/apply")
-    storage, page = wsgi_request(app, path="/apply", cookie=cookie)
-    assert b"Build wheel" in page
-    storage, page = post_form(
-        app, "/apply", {"confirm": "yes"}, cookie=cookie, token=token
-    )
-    assert b"Built" in page
-
-    cookie, token = establish_session(app, "/install")
-    storage, page = wsgi_request(app, path="/install", cookie=cookie)
-    assert b"Install" in page
-    completed = MagicMock(returncode=0)
-    monkeypatch.setattr(
-        "lfx_custom_providers.manager_service.subprocess.run",
-        lambda *a, **k: completed,
-    )
+    cookie, token = establish_session(app, "/save")
+    storage, page = wsgi_request(app, path="/save", cookie=cookie)
+    assert b"Save" in page
+    mock_pip_install_only(monkeypatch)
     interpreter = tmp_path / "python"
     interpreter.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
     interpreter.chmod(0o755)
@@ -127,9 +120,9 @@ def test_edit_remove_import_apply_install_diagnostics(
         lambda: interpreter,
     )
     storage, page = post_form(
-        app, "/install", {"confirm": "yes"}, cookie=cookie, token=token
+        app, "/save", {"confirm": "yes"}, cookie=cookie, token=token
     )
-    assert b"Installed" in page
+    assert b"Saved" in page
 
     storage, page = wsgi_request(app, path="/diagnostics", cookie=cookie)
     assert b"Diagnostics" in page
@@ -146,9 +139,9 @@ def test_manager_web_error_paths(tmp_path: Path) -> None:
     service = _service(tmp_path)
     service.add_provider("Only")
     app = create_app(service)
-    cookie, token = establish_session(app, "/apply")
+    cookie, token = establish_session(app, "/save")
     storage, page = post_form(
-        app, "/apply", {"confirm": "no"}, cookie=cookie, token=token
+        app, "/save", {"confirm": "no"}, cookie=cookie, token=token
     )
     assert storage["status"].startswith("400")
 
@@ -178,11 +171,8 @@ def test_manager_web_error_paths(tmp_path: Path) -> None:
 
     empty = _service(tmp_path / "nested")
     empty_app = create_app(empty)
-    storage, page = wsgi_request(empty_app, path="/apply")
-    assert b"Add a provider before building" in page
-
-    storage, page = wsgi_request(empty_app, path="/install")
-    assert b"No wheel yet" in page
+    storage, page = wsgi_request(empty_app, path="/save")
+    assert b"Add a provider before saving" in page
 
 
 def test_multipart_and_fields_helpers(tmp_path: Path) -> None:

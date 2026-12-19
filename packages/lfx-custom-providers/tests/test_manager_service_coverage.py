@@ -55,6 +55,23 @@ def test_import_requires_document(tmp_path: Path) -> None:
     assert not unreadable["ok"]
 
 
+def test_save_to_desktop(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    service = _service(tmp_path)
+    empty = service.save_to_desktop()
+    assert not empty["ok"]
+    service.add_provider("One")
+    interpreter = tmp_path / "python"
+    interpreter.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    interpreter.chmod(0o755)
+    from wsgi_helpers import mock_pip_install_only
+
+    mock_pip_install_only(monkeypatch)
+    saved = service.save_to_desktop(python=interpreter)
+    assert saved["ok"]
+    assert saved["version"]
+    assert service.pending_restart()["pending"] is False
+
+
 def test_install_wheel_paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     service = _service(tmp_path)
     service.add_provider("One")

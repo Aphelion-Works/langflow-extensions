@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from io import BytesIO
 from typing import Any
+from unittest.mock import MagicMock
 from urllib.parse import quote
+
+import pytest
 
 
 def start_response(storage: dict[str, Any]) -> Any:
@@ -89,4 +92,24 @@ def post_form(
         body=body,
         content_type="application/x-www-form-urlencoded",
         cookie=cookie,
+    )
+
+
+def mock_pip_install_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Let wheel builds run, but skip real pip install."""
+    import subprocess
+
+    real_run = subprocess.run
+
+    def selective_run(command: list[str], *args: object, **kwargs: object) -> object:
+        if (
+            isinstance(command, list)
+            and len(command) >= 3
+            and command[2] == "install"
+        ):
+            return MagicMock(returncode=0)
+        return real_run(command, *args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(
+        "lfx_custom_providers.manager_service.subprocess.run", selective_run
     )

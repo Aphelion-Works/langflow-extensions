@@ -71,6 +71,15 @@ nav a:hover {
   background: var(--surface);
   box-shadow: var(--shadow);
 }
+nav a.nav-primary {
+  background: var(--primary);
+  color: #fff !important;
+}
+nav a.nav-primary:hover {
+  background: var(--primary-hover);
+  color: #fff !important;
+  text-decoration: none;
+}
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -221,8 +230,8 @@ def serve(
     app = create_app(service)
     with make_server(host, port, app, WSGIServer) as httpd:
         print(
-            f"Custom provider manager on http://{host}:{port}/\n"
-            "Loopback only. Restart Langflow Desktop after installing a build.\n"
+            f"Providers on http://{host}:{port}/\n"
+            "Restart Langflow Desktop after Save.\n"
             "Press Ctrl+C to stop.",
             file=sys.stderr,
         )
@@ -246,18 +255,24 @@ def _route(
             "<tr><td colspan='5'>No custom providers yet.</td></tr>"
         )
         banner = (
-            "<p class='warn'>Registry changed since the last install. "
-            "Apply a build, install, then restart Langflow Desktop.</p>"
+            "<p class='warn'>Providers changed since the last save. "
+            "Use Save, then restart Langflow Desktop.</p>"
             if pending
             else ""
         )
+        save_action = ""
+        if listing["providers"]:
+            save_action = (
+                "<div class='form-actions'><a href='/save' class='btn btn-primary'>"
+                "Save to Desktop</a></div>"
+            )
         return (
             _layout(
                 "Providers",
                 f"{banner}<table class='table'><thead><tr>"
                 "<th>Display name</th><th>Id</th><th>Canonical name</th>"
                 "<th>Base URL</th><th></th></tr></thead><tbody>"
-                f"{rows}</tbody></table>",
+                f"{rows}</tbody></table>{save_action}",
                 nav=nav,
             ),
             HTTPStatus.OK,
@@ -360,64 +375,27 @@ def _route(
             HTTPStatus.OK,
         )
 
-    if path == "/apply":
+    if path == "/save":
+        preview = _ok(service.build_preview())
+        if preview.get("provider_count", 0) < 1:
+            raise RegistryError("Add a provider before saving.")
         if method == "GET":
-            preview = _ok(service.build_preview())
-            if preview.get("provider_count", 0) < 1:
-                raise RegistryError("Add a provider before building.")
-            names = "".join(
-                f"<li>{html.escape(name)}</li>" for name in preview["canonical_names"]
-            )
             body = (
-                f"<p>Providers: {preview['provider_count']}</p>"
-                f"<p>Wheel version: <code>{html.escape(preview['version'])}</code></p>"
-                f"<ul>{names}</ul>" + _form(token, "/apply", "Build wheel", _confirm())
+                "<p>Build from the saved registry and install into the Langflow "
+                "Desktop environment. This does not quit Langflow.</p>"
+                + _form(token, "/save", "Save", _confirm())
             )
-            return _layout("Apply / build", body, nav=nav), HTTPStatus.OK
+            return _layout("Save", body, nav=nav), HTTPStatus.OK
         fields = _fields(environ)
         if fields.get("confirm") != "yes":
-            raise RegistryError("Build was not confirmed.")
-        built = _ok(service.apply_build())
+            raise RegistryError("Save was not confirmed.")
+        saved = _ok(service.save_to_desktop())
         return (
             _layout(
-                "Built",
-                f"<p>Wheel: <code>{html.escape(built['wheel'])}</code></p>"
-                "<p>Install it next, then restart Langflow Desktop.</p>" + _back(),
-                nav=nav,
-            ),
-            HTTPStatus.OK,
-        )
-
-    if path == "/install":
-        wheel_path = service.outdir
-        wheels = sorted(wheel_path.glob("lfx_custom_providers-*.whl"))
-        if not wheels:
-            return (
-                _layout(
-                    "Install",
-                    "<p>No wheel yet. Run Apply / build first.</p>" + _back(),
-                    nav=nav,
-                ),
-                HTTPStatus.OK,
-            )
-        wheel = wheels[-1]
-        if method == "GET":
-            preview = _ok(service.install_wheel(wheel, dry_run=True))
-            body = (
-                f"<p>Wheel: <code>{html.escape(str(wheel))}</code></p>"
-                f"<p>Command: <code>{html.escape(' '.join(preview['command']))}</code></p>"
-                "<p>Does not quit Langflow Desktop. Restart after install.</p>"
-                + _form(token, "/install", "Install", _confirm())
-            )
-            return _layout("Install", body, nav=nav), HTTPStatus.OK
-        fields = _fields(environ)
-        if fields.get("confirm") != "yes":
-            raise RegistryError("Install was not confirmed.")
-        installed = _ok(service.install_wheel(wheel))
-        return (
-            _layout(
-                "Installed",
-                f"<p>{html.escape(installed['message'])}</p>" + _back(),
+                "Saved",
+                f"<p>{html.escape(saved['message'])}</p>"
+                f"<p class='muted'>Version <code>{html.escape(saved['version'])}</code></p>"
+                + _back(),
                 nav=nav,
             ),
             HTTPStatus.OK,
@@ -482,8 +460,7 @@ def _nav() -> str:
         "<a href='/'>Providers</a>"
         "<a href='/add'>Add</a>"
         "<a href='/import'>Import</a>"
-        "<a href='/apply'>Apply</a>"
-        "<a href='/install'>Install</a>"
+        "<a href='/save' class='nav-primary'>Save</a>"
         "<a href='/diagnostics'>Diagnostics</a>"
         "</nav>"
     )
@@ -493,11 +470,11 @@ def _layout(title: str, body: str, *, nav: str = "") -> str:
     return (
         "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width, initial-scale=1'>"
-        f"<title>{html.escape(title)} — Custom providers</title>"
+        f"<title>{html.escape(title)} — Providers</title>"
         f"<style>{_STYLES}</style></head><body>"
         "<div class='shell'>"
         "<header class='topbar'>"
-        "<div class='brand'>Custom providers <span>· loopback manager</span></div>"
+        "<div class='brand'>Providers</div>"
         f"{nav}</header>"
         f"<main class='card'><h1>{html.escape(title)}</h1>{body}</main>"
         "</div></body></html>"

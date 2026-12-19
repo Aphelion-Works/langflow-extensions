@@ -200,6 +200,30 @@ class ManagerService:
         except RegistryError as exc:
             return error_dict(exc)
 
+    def save_to_desktop(self, *, python: Path | None = None) -> dict[str, Any]:
+        """Build the registry wheel and install it into the Desktop venv."""
+        try:
+            registry = self._load_registry()
+            if not registry.providers:
+                raise RegistryError("Add a provider before saving.")
+            registry.save()
+            built = self.apply_build()
+            if not built.get("ok"):
+                return built
+            wheel = Path(built["wheel"])
+            installed = self.install_wheel(wheel, python=python)
+            if not installed.get("ok"):
+                return installed
+            return {
+                "ok": True,
+                "wheel": installed["wheel"],
+                "version": built["version"],
+                "installed_version": installed.get("installed_version"),
+                "message": installed["message"],
+            }
+        except RegistryError as exc:
+            return error_dict(exc)
+
     def install_wheel(
         self, wheel: Path, *, dry_run: bool = False, python: Path | None = None
     ) -> dict[str, Any]:
