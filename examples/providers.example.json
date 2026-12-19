@@ -8,6 +8,7 @@
       "kind": "openai_compatible",
       "base_url_variable": "LF_CUSTOM_0000AA01_BASE_URL",
       "api_key_variable": "LF_CUSTOM_0000AA01_API_KEY",
+      "auth_header_name": "X-Fictional-Gateway-Key",
       "base_url": "http://127.0.0.1:18001/v1",
       "capabilities": {
         "chat": true,
