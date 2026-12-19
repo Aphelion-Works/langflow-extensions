@@ -25,6 +25,7 @@ include = [
 
 [tool.hatch.build.targets.wheel.force-include]
 "contrib/langflow-desktop-icon" = "lfx_llamacpp/contrib/langflow-desktop-icon"
+"contrib/langflow-desktop-provider-ui" = "lfx_llamacpp/contrib/langflow-desktop-provider-ui"
 
 [tool.hatch.build.targets.sdist]
 include = [

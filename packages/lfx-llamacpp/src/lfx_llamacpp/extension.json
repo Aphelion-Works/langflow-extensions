@@ -23,13 +23,15 @@
             "required": true,
             "is_secret": false,
             "is_list": false,
-            "options": [],
+            "combobox": true,
+            "options": ["http://127.0.0.1:8080/v1"],
             "langchain_param": "base_url",
             "base_url_suffix": "/v1",
             "component_metadata": {
               "mapping_field": "llamacpp_base_url",
               "required": false,
               "advanced": true,
+              "default_value": "http://127.0.0.1:8080/v1",
               "info": "API root of the llama.cpp server. Falls back to LLAMACPP_BASE_URL."
             }
           },

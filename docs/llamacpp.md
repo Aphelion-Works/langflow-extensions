@@ -25,7 +25,7 @@ Target exercised on this Coding Mini:
 | Chat class | `ChatOpenAI` |
 | Embeddings | not registered |
 
-Desktop 1.13.5 paints the canonical `name` in Model providers. Milestone 0 showed that a provider with `variables: []` is listed and then rejected by Activate with `Provider "…" is not supported.` Activate needs a `variable_key`. This provider's first variable is the base URL, so Activate can store it. The base URL field is a text input (`options: []`, same as Ollama and OpenAI Compatible). Example value: `http://127.0.0.1:8080/v1`; that port is not required.
+Desktop 1.13.5 paints the canonical `name` in Model providers. Milestone 0 showed that a provider with `variables: []` is listed and then rejected by Activate with `Provider "…" is not supported.` Activate needs a `variable_key`. This provider's first variable is the base URL, so Activate can store it. The base URL opens with default `http://127.0.0.1:8080/v1` through manifest `options[0]` and `combobox: true` (editable combobox; not a locked one-option dropdown). Core Ollama uses `options: []` plus a hardcoded Desktop placeholder for `http://localhost:11434`. That port is not required.
 
 ## URL and credentials
 

@@ -17,6 +17,13 @@ from importlib import resources
 # PascalCase key aligned with built-in provider icons (Ollama, vLLM, LMStudio).
 LLAMACPP_BRAND_ICON = "LlamaCpp"
 
+# Default OpenAI-compatible API root (local llama.cpp server). Exposed as provider
+# variable ``options[0]`` with ``combobox: true`` (IBM WatsonX Endpoint URL
+# pattern) so Desktop can prefill ``http://127.0.0.1:8080/v1`` while the host
+# stays editable. Ollama instead uses ``options: []`` plus a Desktop-only
+# placeholder in ``getPlaceholder``; see ``contrib/langflow-desktop-provider-ui``.
+LLAMACPP_DEFAULT_BASE_URL = "http://127.0.0.1:8080/v1"
+
 # Vendored from ggml-org/llama.cpp ui/lib/ui/static/favicon.svg (MIT). See assets/ATTRIBUTION.md.
 LLAMACPP_MARK_SVG = "llamacpp-mark.svg"
 
