@@ -34,3 +34,80 @@ jobs:
       - name: Run release integration tests
         shell: bash
         run: python -m pytest -q tests/integration
+
+  agent-skills-test:
+    name: agent skills unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install pytest
+        shell: bash
+        run: python -m pip install --upgrade pip pytest
+      - name: Unit and mock tests
+        shell: bash
+        run: python -m pytest -q
+
+  agent-skills-package:
+    name: agent skills wheel package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+      - name: Build the wheel and check its contents
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip build
+          python -m build packages/lfx-agent-skills
+          python - <<'PY'
+          import zipfile
+          from pathlib import Path
+          wheels = list(Path("packages/lfx-agent-skills/dist").glob("lfx_agent_skills-*.whl"))
+          assert len(wheels) == 1, wheels
+          with zipfile.ZipFile(wheels[0]) as archive:
+              names = archive.namelist()
+          assert any(name.endswith("lfx_agent_skills/extension.json") for name in names)
+          assert any(name.endswith("components/github_agent_skills/skills_catalog.py") for name in names)
+          print(wheels[0].name)
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lfx-agent-skills-dist
+          path: packages/lfx-agent-skills/dist/*
+
+  agent-skills-tool-schema:
+    name: agent skills tool schema
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+      - name: Install lfx 1.13.5 and the skills package
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip pytest
+          python -m pip install "lfx==1.13.5"
+          python -m pip install --no-deps packages/lfx-agent-skills
+      - name: Tool schema tests
+        shell: bash
+        run: python -m pytest tests/integration/test_tool_schema.py -q

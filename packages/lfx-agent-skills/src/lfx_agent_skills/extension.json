@@ -1,0 +1,18 @@
+{
+  "$schema": "https://schemas.langflow.org/extension/v1.json",
+  "id": "lfx-agent-skills",
+  "version": "0.1.0",
+  "name": "Git Agent Skills",
+  "description": "Discover and load approved Agent Skills from a read-only GitHub or GitLab project.",
+  "lfx": {
+    "compat": ["1"]
+  },
+  "bundles": [
+    {
+      "name": "github_agent_skills",
+      "display_name": "Git Agent Skills",
+      "icon": "Github",
+      "path": "components/github_agent_skills"
+    }
+  ]
+}
