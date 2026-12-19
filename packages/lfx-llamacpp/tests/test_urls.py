@@ -57,3 +57,8 @@ def test_scheme_is_lowercased_and_ipv6_host_is_kept() -> None:
 def test_unsafe_roots_are_rejected(raw: str) -> None:
     with pytest.raises(ApiRootError):
         normalize_api_root(raw)
+
+
+def test_non_string_roots_are_rejected() -> None:
+    with pytest.raises(ApiRootError, match="must be a string"):
+        normalize_api_root(None)  # type: ignore[arg-type]

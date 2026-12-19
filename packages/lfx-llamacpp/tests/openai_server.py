@@ -27,6 +27,7 @@ class OpenAICompatibleServer:
         required_token: str | None = None,
         status: int = 200,
         models_body: bytes | None = None,
+        chat_body: bytes | None = None,
         sleep_seconds: float = 0,
         redirect_to: str | None = None,
     ) -> None:
@@ -35,6 +36,7 @@ class OpenAICompatibleServer:
         self.required_token = required_token
         self.status = status
         self.models_body = models_body
+        self.chat_body = chat_body
         self.sleep_seconds = sleep_seconds
         self.redirect_to = redirect_to
         self.requests: list[RecordedRequest] = []
@@ -126,6 +128,14 @@ class OpenAICompatibleServer:
                 self.wfile.write(payload)
 
             def _chat(self, body: bytes) -> None:
+                if server.chat_body is not None:
+                    payload = server.chat_body
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(payload)))
+                    self.end_headers()
+                    self.wfile.write(payload)
+                    return
                 try:
                     incoming = json.loads(body.decode() or "{}")
                 except ValueError:
