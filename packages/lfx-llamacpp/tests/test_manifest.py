@@ -15,6 +15,7 @@ from lfx.base.models.model_metadata import MODEL_PROVIDER_METADATA
 from lfx.base.models.provider_registry import clear, provider_id_for
 from lfx.extension.loader import load_extension
 from lfx.extension.validate import validate_extension
+from lfx_llamacpp.branding import LLAMACPP_BRAND_ICON
 
 PACKAGE_DIR = Path(__file__).resolve().parents[1]
 MANIFEST_DIR = PACKAGE_DIR / "src" / "lfx_llamacpp"
@@ -60,6 +61,7 @@ def test_manifest_is_a_provider_only_extension() -> None:
     ]
     assert variable_keys == ["LLAMACPP_BASE_URL", "LLAMACPP_API_KEY"]
     assert "OPENAI_API_KEY" not in variable_keys
+    assert provider.metadata["icon"] == LLAMACPP_BRAND_ICON
 
 
 def _lfx_executable() -> Path:

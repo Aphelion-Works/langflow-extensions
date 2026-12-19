@@ -19,6 +19,7 @@ from lfx.services.variable.request_scope import is_env_fallback_disabled
 from lfx.utils.ssrf_httpx import ssrf_safe_httpx_get
 from lfx.utils.ssrf_protection import SSRFProtectionError
 
+from lfx_llamacpp.branding import LLAMACPP_BRAND_ICON
 from lfx_llamacpp.parsing import parse_model_ids
 from lfx_llamacpp.redaction import redact_text
 from lfx_llamacpp.urls import ApiRootError, models_url
@@ -31,7 +32,7 @@ logger = logging.getLogger(__name__)
 PROVIDER_NAME = "llama.cpp"
 BASE_URL_VARIABLE = "LLAMACPP_BASE_URL"
 API_KEY_VARIABLE = "LLAMACPP_API_KEY"
-ICON = "Bot"
+ICON = LLAMACPP_BRAND_ICON
 DISCOVERY_TIMEOUT_SECONDS = 5.0
 VALIDATION_TIMEOUT_SECONDS = 10.0
 

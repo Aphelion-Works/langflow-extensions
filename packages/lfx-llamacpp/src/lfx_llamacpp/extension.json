@@ -13,7 +13,7 @@
       "provider_id": "local.llamacpp",
       "display_name": "llama.cpp",
       "metadata": {
-        "icon": "Bot",
+        "icon": "LlamaCpp",
         "max_tokens_field_name": "max_tokens",
         "variables": [
           {
