@@ -94,6 +94,11 @@ def write_generated(
                 "base_url_variable": item.base_url_variable,
                 "api_key_variable": item.api_key_variable,
                 "tool_calling": item.tool_calling,
+                **(
+                    {"auth_header_name": item.auth_header_name}
+                    if item.auth_header_name
+                    else {}
+                ),
             }
             for item in providers
         ],
@@ -137,24 +142,7 @@ def _provider_entry(item: Provider) -> dict[str, object]:
                         "info": "API root for this custom provider.",
                     },
                 },
-                {
-                    "variable_name": f"Custom {suffix} API key",
-                    "variable_key": item.api_key_variable,
-                    "description": (
-                        "Optional bearer token. Leave empty for a server with "
-                        "authentication disabled. This does not use OPENAI_API_KEY."
-                    ),
-                    "required": False,
-                    "is_list": False,
-                    "options": [],
-                    "langchain_param": "api_key",
-                    "component_metadata": {
-                        "mapping_field": "api_key",
-                        "required": False,
-                        "advanced": True,
-                        "info": "Optional key for this provider only.",
-                    },
-                },
+                _credential_variable(item, suffix),
             ],
             "mapping": {"model_class": "ChatOpenAI", "model_param": "model"},
         },
@@ -168,3 +156,53 @@ def _provider_entry(item: Provider) -> dict[str, object]:
     variables[0]["is_" + "secret"] = False
     variables[1]["is_" + "secret"] = True
     return entry
+
+
+def _credential_variable(item: Provider, suffix: str) -> dict[str, object]:
+    header_name = item.auth_header_name
+    uses_authorization = (
+        not header_name or header_name.lower() == "authorization"
+    )
+    variable: dict[str, object] = {
+        "variable_name": f"Custom {suffix} API key",
+        "variable_key": item.api_key_variable,
+        "description": _credential_description(item, uses_authorization),
+        "required": False,
+        "is_list": False,
+        "options": [],
+        "langchain_param": "api_key",
+        "component_metadata": {
+            "mapping_field": "api_key",
+            "required": False,
+            "advanced": True,
+            "info": _credential_info(uses_authorization, header_name),
+        },
+    }
+    if not uses_authorization and header_name:
+        variable["header_name"] = header_name
+        variable["is_header"] = True
+    return variable
+
+
+def _credential_description(item: Provider, uses_authorization: bool) -> str:
+    env_hint = (
+        f"Read from the Langflow credential or environment variable "
+        f"{item.api_key_variable}."
+    )
+    if uses_authorization:
+        return (
+            "Optional bearer token for the Authorization header. Leave empty for a "
+            "server with authentication disabled. This does not use OPENAI_API_KEY. "
+            + env_hint
+        )
+    header = item.auth_header_name or "Authorization"
+    return (
+        f"Optional secret sent as the {header} header. Leave empty when the server "
+        f"has authentication disabled. {env_hint}"
+    )
+
+
+def _credential_info(uses_authorization: bool, header_name: str | None) -> str:
+    if uses_authorization:
+        return "Optional bearer token for this provider only."
+    return f"Optional secret for the {header_name} header on this provider only."

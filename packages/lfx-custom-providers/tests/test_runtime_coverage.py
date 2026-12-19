@@ -12,6 +12,8 @@ from lfx.utils.ssrf_protection import SSRFProtectionError
 from lfx_custom_providers.registry import Registry
 from lfx_custom_providers.runtime import (
     ProviderEndpointError,
+    auth_header_value,
+    auth_headers,
     authorization_value,
     complete_chat,
     fetch_live_models,
@@ -61,6 +63,10 @@ def test_authorization_value_and_iter_sse() -> None:
     assert authorization_value("key", unauthenticated=False) == "key"
     assert authorization_value(None, unauthenticated=True) == "EMPTY"
     assert authorization_value(None, unauthenticated=False) is None
+    assert auth_header_value("key", "X-Api-Key") == "key"
+    assert auth_headers(None, unauthenticated=True) == {
+        "Authorization": "Bearer EMPTY"
+    }
     lines = iter(
         [
             "data: {\"choices\":[{\"delta\":{\"content\":\"hi\"}}]}",

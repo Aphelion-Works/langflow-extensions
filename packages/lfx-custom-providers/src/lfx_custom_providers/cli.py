@@ -49,6 +49,18 @@ def _parser() -> argparse.ArgumentParser:
     add = commands.add_parser("add", help="Create a provider with a new stable id.")
     add.add_argument("--name", required=True, help="Mutable display name.")
     add.add_argument("--base-url", default=None, help="Optional non-secret API root.")
+    add.add_argument(
+        "--auth-header",
+        dest="auth_header_name",
+        default=None,
+        metavar="NAME",
+        help=(
+            "HTTP header for the credential (default Authorization as Bearer). "
+            "The secret is never stored in the registry; set the provider's "
+            "api_key_variable in Langflow credentials or the matching environment "
+            "variable."
+        ),
+    )
     add.set_defaults(func=_add)
 
     listing = commands.add_parser("list", help="Show registered providers.")
@@ -123,7 +135,11 @@ def _parser() -> argparse.ArgumentParser:
 
 def _add(args: argparse.Namespace) -> int:
     registry = Registry.load(args.config)
-    provider = registry.add(args.name, base_url=args.base_url)
+    provider = registry.add(
+        args.name,
+        base_url=args.base_url,
+        auth_header_name=args.auth_header_name,
+    )
     registry.save()
     print(provider.id)
     return 0

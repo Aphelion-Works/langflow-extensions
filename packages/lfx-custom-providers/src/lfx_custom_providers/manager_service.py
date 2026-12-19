@@ -67,10 +67,15 @@ class ManagerService:
         display_name: str,
         *,
         base_url: str | None = None,
+        auth_header_name: str | None = None,
     ) -> dict[str, Any]:
         try:
             registry = self._load_registry()
-            provider = registry.add(display_name, base_url=base_url)
+            provider = registry.add(
+                display_name,
+                base_url=base_url,
+                auth_header_name=auth_header_name,
+            )
             registry.save()
             return _provider_result(provider)
         except RegistryError as exc:
@@ -101,6 +106,17 @@ class ManagerService:
         try:
             registry = self._load_registry()
             provider = registry.update_base_url(provider_id, base_url)
+            registry.save()
+            return _provider_result(provider)
+        except RegistryError as exc:
+            return error_dict(exc)
+
+    def update_auth_header(
+        self, provider_id: str, auth_header_name: str | None
+    ) -> dict[str, Any]:
+        try:
+            registry = self._load_registry()
+            provider = registry.update_auth_header(provider_id, auth_header_name)
             registry.save()
             return _provider_result(provider)
         except RegistryError as exc:

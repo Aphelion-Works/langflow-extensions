@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -26,6 +27,7 @@ from lfx_custom_providers.identity import (
 from lfx_custom_providers.urls import ApiRootError, normalize_api_root
 
 SCHEMA_VERSION = 1
+_AUTH_HEADER_TOKEN = re.compile(r"^[!#$%&'*+.^_`|~0-9A-Za-z-]+$")
 _SECRET_FIELDS = frozenset(
     {
         "access_token",
@@ -59,6 +61,7 @@ class Provider:
     api_key_variable: str
     base_url: str | None = None
     tool_calling: bool = False
+    auth_header_name: str | None = None
 
     def public_dict(self, *, include_endpoints: bool) -> dict[str, Any]:
         payload: dict[str, Any] = {
@@ -76,6 +79,8 @@ class Provider:
         }
         if include_endpoints and self.base_url:
             payload["base_url"] = self.base_url
+        if self.auth_header_name:
+            payload["auth_header_name"] = self.auth_header_name
         return payload
 
 
@@ -112,7 +117,13 @@ class Registry:
             os.replace(self.path, backup)
         os.replace(temporary, self.path)
 
-    def add(self, display_name: str, *, base_url: str | None = None) -> Provider:
+    def add(
+        self,
+        display_name: str,
+        *,
+        base_url: str | None = None,
+        auth_header_name: str | None = None,
+    ) -> Provider:
         if len(self.providers) >= MAX_PROVIDERS:
             raise RegistryError(
                 f"Refusing to register more than {MAX_PROVIDERS} providers."
@@ -122,6 +133,7 @@ class Registry:
         except IdentityError as exc:
             raise RegistryError(str(exc)) from exc
         normalized = _optional_base_url(base_url)
+        header_name = _optional_auth_header_name(auth_header_name)
         suffix = self._unique_suffix()
         provider = Provider(
             id=provider_id_for(suffix),
@@ -131,6 +143,7 @@ class Registry:
             base_url_variable=variable_keys_for(suffix)[0],
             api_key_variable=variable_keys_for(suffix)[1],
             base_url=normalized,
+            auth_header_name=header_name,
         )
         self._reject_key_collision(provider)
         self.providers.append(provider)
@@ -155,6 +168,7 @@ class Registry:
             api_key_variable=current.api_key_variable,
             base_url=current.base_url,
             tool_calling=current.tool_calling,
+            auth_header_name=current.auth_header_name,
         )
         self.providers[index] = renamed
         return renamed
@@ -172,6 +186,26 @@ class Registry:
             api_key_variable=current.api_key_variable,
             base_url=normalized,
             tool_calling=current.tool_calling,
+            auth_header_name=current.auth_header_name,
+        )
+        self.providers[index] = updated
+        return updated
+
+    def update_auth_header(
+        self, provider_id: str, auth_header_name: str | None
+    ) -> Provider:
+        index = self._index(provider_id)
+        current = self.providers[index]
+        updated = Provider(
+            id=current.id,
+            canonical_name=current.canonical_name,
+            display_name=current.display_name,
+            kind=current.kind,
+            base_url_variable=current.base_url_variable,
+            api_key_variable=current.api_key_variable,
+            base_url=current.base_url,
+            tool_calling=current.tool_calling,
+            auth_header_name=_optional_auth_header_name(auth_header_name),
         )
         self.providers[index] = updated
         return updated
@@ -253,6 +287,17 @@ class Registry:
             raise RegistryError("Provider variable keys must be unique.")
 
 
+def _optional_auth_header_name(auth_header_name: str | None) -> str | None:
+    if auth_header_name is None or not str(auth_header_name).strip():
+        return None
+    cleaned = str(auth_header_name).strip()
+    if not _AUTH_HEADER_TOKEN.fullmatch(cleaned):
+        raise RegistryError(
+            "auth_header_name must be a valid HTTP header name token."
+        )
+    return cleaned
+
+
 def _optional_base_url(base_url: str | None) -> str | None:
     if base_url is None or not str(base_url).strip():
         return None
@@ -328,6 +373,14 @@ def _provider_from_row(row: object) -> Provider:
     if capabilities.get("embeddings") is True:
         raise RegistryError("Embeddings are not enabled for custom providers.")
     tool_calling = capabilities.get("tool_calling") is True
+    header_raw = row.get("auth_header_name")
+    header_name = None
+    if header_raw is not None:
+        if not isinstance(header_raw, str):
+            raise RegistryError(
+                f"auth_header_name for {provider_id} must be a string when set."
+            )
+        header_name = _optional_auth_header_name(header_raw)
     return Provider(
         id=provider_id,
         canonical_name=expected_name,
@@ -337,6 +390,7 @@ def _provider_from_row(row: object) -> Provider:
         api_key_variable=expected_keys[1],
         base_url=normalized,
         tool_calling=tool_calling,
+        auth_header_name=header_name,
     )
 
 

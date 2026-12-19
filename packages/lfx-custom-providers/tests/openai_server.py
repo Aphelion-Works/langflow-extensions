@@ -9,10 +9,18 @@ from typing import Any
 
 
 class RecordedRequest:
-    def __init__(self, path: str, authorization: str | None, body: bytes) -> None:
+    def __init__(
+        self,
+        path: str,
+        authorization: str | None,
+        body: bytes,
+        *,
+        extra_headers: dict[str, str] | None = None,
+    ) -> None:
         self.path = path
         self.authorization = authorization
         self.body = body
+        self.extra_headers = extra_headers or {}
 
     def json(self) -> Any:
         return json.loads(self.body.decode())
@@ -25,11 +33,13 @@ class OpenAICompatibleServer:
         token: str,
         model_ids: list[str] | None = None,
         required_token: str | None = None,
+        required_header_name: str | None = None,
         status: int = 200,
     ) -> None:
         self.token = token
         self.model_ids = model_ids if model_ids is not None else ["shared-model"]
         self.required_token = required_token
+        self.required_header_name = required_header_name
         self.status = status
         self.requests: list[RecordedRequest] = []
         self._httpd: ThreadingHTTPServer | None = None
@@ -58,8 +68,31 @@ class OpenAICompatibleServer:
                 body = self.rfile.read(length) if length else b""
                 path = self.path.split("?", 1)[0]
                 authorization = self.headers.get("Authorization")
-                server.requests.append(RecordedRequest(path, authorization, body))
-                if (
+                extra_headers = {
+                    key: value
+                    for key, value in self.headers.items()
+                    if key.lower() != "authorization"
+                    and key.lower() not in {"host", "content-length", "connection"}
+                }
+                server.requests.append(
+                    RecordedRequest(
+                        path,
+                        authorization,
+                        body,
+                        extra_headers=extra_headers,
+                    )
+                )
+                if server.required_token and server.required_header_name:
+                    header_value = self.headers.get(server.required_header_name)
+                    if header_value != server.required_token:
+                        payload = b'{"error":"unauthorized"}'
+                        self.send_response(401)
+                        self.send_header("Content-Type", "application/json")
+                        self.send_header("Content-Length", str(len(payload)))
+                        self.end_headers()
+                        self.wfile.write(payload)
+                        return
+                elif (
                     server.required_token
                     and authorization != f"Bearer {server.required_token}"
                 ):

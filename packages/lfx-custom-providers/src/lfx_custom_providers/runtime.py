@@ -36,6 +36,7 @@ DISCOVERY_TIMEOUT_SECONDS = 5.0
 VALIDATION_TIMEOUT_SECONDS = 10.0
 DEFAULT_CHAT_TIMEOUT_SECONDS = 60.0
 UNAUTHENTICATED_PLACEHOLDER = "EMPTY"
+DEFAULT_AUTH_HEADER_NAME = "Authorization"
 
 
 class ProviderEndpointError(Exception):
@@ -57,6 +58,7 @@ def fetch_live_models(
             base_url,
             _read_variable(user_id, record["api_key_variable"]),
             timeout=DISCOVERY_TIMEOUT_SECONDS,
+            auth_header_name=record.get("auth_header_name"),
         )
     except ProviderEndpointError as exc:
         logger.debug(
@@ -101,7 +103,10 @@ def validate_credentials(
         api_key = None
     try:
         model_ids = list_model_ids(
-            base_url, api_key, timeout=VALIDATION_TIMEOUT_SECONDS
+            base_url,
+            api_key,
+            timeout=VALIDATION_TIMEOUT_SECONDS,
+            auth_header_name=record.get("auth_header_name"),
         )
     except ProviderEndpointError as exc:
         raise ValueError(redact_text(str(exc))) from exc
@@ -112,7 +117,13 @@ def validate_credentials(
         raise ValueError(message)
 
 
-def list_model_ids(base_url: str, api_key: str | None, *, timeout: float) -> list[str]:
+def list_model_ids(
+    base_url: str,
+    api_key: str | None,
+    *,
+    timeout: float,
+    auth_header_name: str | None = None,
+) -> list[str]:
     """GET the models endpoint and return exact ids."""
     try:
         url = models_url(base_url)
@@ -122,7 +133,9 @@ def list_model_ids(base_url: str, api_key: str | None, *, timeout: float) -> lis
     try:
         response = ssrf_safe_httpx_get(
             url,
-            headers=_authorization_header(api_key),
+            headers=auth_headers(
+                api_key, auth_header_name=auth_header_name, unauthenticated=False
+            ),
             timeout=timeout,
             follow_redirects=False,
         )
@@ -160,6 +173,7 @@ def complete_chat(
     *,
     api_key: str | None = None,
     unauthenticated: bool = False,
+    auth_header_name: str | None = None,
     temperature: float | None = None,
     max_tokens: int | None = None,
     tools: list[dict[str, Any]] | None = None,
@@ -181,7 +195,11 @@ def complete_chat(
     try:
         response = ssrf_safe_httpx_post(
             url,
-            headers=_chat_headers(api_key, unauthenticated=unauthenticated),
+            headers=auth_headers(
+                api_key,
+                auth_header_name=auth_header_name,
+                unauthenticated=unauthenticated,
+            ),
             json=body,
             timeout=timeout,
         )
@@ -212,6 +230,7 @@ def stream_chat(
     *,
     api_key: str | None = None,
     unauthenticated: bool = False,
+    auth_header_name: str | None = None,
     timeout: float = DEFAULT_CHAT_TIMEOUT_SECONDS,
 ) -> Iterator[str]:
     """Yield content deltas from a Server-Sent Events chat stream."""
@@ -231,7 +250,11 @@ def stream_chat(
     client_kwargs = dict(sync_kwargs)
     client_kwargs["timeout"] = timeout
     client_kwargs.setdefault("follow_redirects", False)
-    headers = _chat_headers(api_key, unauthenticated=unauthenticated)
+    headers = auth_headers(
+        api_key,
+        auth_header_name=auth_header_name,
+        unauthenticated=unauthenticated,
+    )
     try:
         with httpx.Client(**client_kwargs) as client:
             with client.stream("POST", url, headers=headers, json=body) as response:
@@ -353,17 +376,26 @@ def _refuse_chat_credential(api_key: str | None, url: str) -> None:
         raise ValueError(redact_text(str(exc))) from exc
 
 
-def _authorization_header(api_key: str | None) -> dict[str, str]:
-    if not api_key:
-        return {}
-    return {"Authorization": f"Bearer {api_key}"}
+def auth_header_value(credential: str, auth_header_name: str | None) -> str:
+    """Format the credential for the configured header."""
+    header = auth_header_name or DEFAULT_AUTH_HEADER_NAME
+    if header.lower() == DEFAULT_AUTH_HEADER_NAME.lower():
+        return f"Bearer {credential}"
+    return credential
 
 
-def _chat_headers(api_key: str | None, *, unauthenticated: bool) -> dict[str, str]:
+def auth_headers(
+    api_key: str | None,
+    *,
+    auth_header_name: str | None = None,
+    unauthenticated: bool = False,
+) -> dict[str, str]:
+    """Build request headers for a provider credential."""
     token = authorization_value(api_key, unauthenticated=unauthenticated)
     if token is None:
         return {}
-    return {"Authorization": f"Bearer {token}"}
+    header = auth_header_name or DEFAULT_AUTH_HEADER_NAME
+    return {header: auth_header_value(token, auth_header_name)}
 
 
 def _chat_url(api_root: str) -> str:

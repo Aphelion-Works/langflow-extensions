@@ -128,7 +128,9 @@ def _route(
         fields = _fields(environ)
         created = _ok(
             service.add_provider(
-                fields.get("display_name", ""), base_url=fields.get("base_url") or None
+                fields.get("display_name", ""),
+                base_url=fields.get("base_url") or None,
+                auth_header_name=fields.get("auth_header_name") or None,
             )
         )
         provider = created["provider"]
@@ -147,14 +149,25 @@ def _route(
                 token,
                 path,
                 "Save",
-                _edit_fields(current.display_name, current.base_url),
+                _edit_fields(
+                    current.display_name,
+                    current.base_url,
+                    current.auth_header_name,
+                ),
             )
             return _layout("Edit provider", form, nav=nav), HTTPStatus.OK
         fields = _fields(environ)
         _ok(service.rename_provider(provider_id, fields.get("display_name", "")))
         _ok(service.update_base_url(provider_id, fields.get("base_url") or None))
+        _ok(
+            service.update_auth_header(
+                provider_id, fields.get("auth_header_name") or None
+            )
+        )
         return _layout(
-            "Saved", "<p>Display name and base URL updated.</p>" + _back(), nav=nav
+            "Saved",
+            "<p>Display name, base URL, and auth header updated.</p>" + _back(),
+            nav=nav,
         ), HTTPStatus.OK
 
     if path.startswith("/remove/"):
@@ -350,10 +363,18 @@ def _add_fields() -> str:
         "<p><label>Display name<br><input name='display_name' required maxlength='120'></label></p>"
         "<p><label>Base URL (optional)<br>"
         "<input name='base_url' maxlength='500'></label></p>"
+        "<p><label>Auth header (optional)<br>"
+        "<input name='auth_header_name' maxlength='120' "
+        "placeholder='Authorization'></label></p>"
+        "<p class='warn'>Secrets stay in Langflow credentials or the provider "
+        "api_key_variable environment variable. The registry stores only the "
+        "header name.</p>"
     )
 
 
-def _edit_fields(display_name: str, base_url: str | None) -> str:
+def _edit_fields(
+    display_name: str, base_url: str | None, auth_header_name: str | None
+) -> str:
     return (
         "<p><label>Display name<br>"
         f"<input name='display_name' required maxlength='120' value='{html.escape(display_name)}'>"
@@ -361,6 +382,10 @@ def _edit_fields(display_name: str, base_url: str | None) -> str:
         "<p><label>Base URL (optional)<br>"
         f"<input name='base_url' maxlength='500' value='{html.escape(base_url or '')}'>"
         "</label></p>"
+        "<p><label>Auth header (optional)<br>"
+        f"<input name='auth_header_name' maxlength='120' "
+        f"value='{html.escape(auth_header_name or '')}' "
+        "placeholder='Authorization'></label></p>"
     )
 
 
