@@ -201,3 +201,23 @@ def test_multipart_and_fields_helpers(tmp_path: Path) -> None:
 def test_serve_rejects_non_loopback() -> None:
     with pytest.raises(SystemExit):
         serve(host="0.0.0.0")
+
+
+def test_serve_stops_cleanly_on_keyboard_interrupt(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class _FakeHttpd:
+        def serve_forever(self) -> None:
+            raise KeyboardInterrupt()
+
+        def __enter__(self) -> _FakeHttpd:
+            return self
+
+        def __exit__(self, *args: object) -> bool:
+            return False
+
+    monkeypatch.setattr(
+        "lfx_custom_providers.manager_web.make_server",
+        lambda *args, **kwargs: _FakeHttpd(),
+    )
+    serve(host="127.0.0.1", port=8765, config=tmp_path / "registry.json")

@@ -235,7 +235,10 @@ def serve(
             "Press Ctrl+C to stop.",
             file=sys.stderr,
         )
-        httpd.serve_forever()
+        try:
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            print("Stopped.", file=sys.stderr)
 
 
 def _route(
