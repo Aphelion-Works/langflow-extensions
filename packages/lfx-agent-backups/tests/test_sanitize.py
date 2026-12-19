@@ -24,3 +24,8 @@ def test_normalize_strips_secrets_and_volatile() -> None:
 def test_forbidden_key_detection() -> None:
     with pytest.raises(ValueError, match="api_key"):
         assert_no_secret_keys({"nested": {"api_key": "x"}})
+
+
+def test_forbidden_key_in_list_path() -> None:
+    with pytest.raises(ValueError, match="items\\[1\\].token"):
+        assert_no_secret_keys({"items": ["ok", {"token": "secret"}]}, path="root")
