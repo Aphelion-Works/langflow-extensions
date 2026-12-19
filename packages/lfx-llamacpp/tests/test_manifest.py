@@ -56,10 +56,12 @@ def test_manifest_is_a_provider_only_extension() -> None:
     )
     assert provider.validator == "lfx_llamacpp.discovery:validate_llamacpp_credentials"
     assert provider.name not in {"OpenAI", "OpenAI Compatible", "M0 Compat Spike"}
-    variable_keys = [
-        variable["variable_key"] for variable in provider.metadata["variables"]
-    ]
+    variables = provider.metadata["variables"]
+    variable_keys = [variable["variable_key"] for variable in variables]
     assert variable_keys == ["LLAMACPP_BASE_URL", "LLAMACPP_API_KEY"]
+    base_url_var = variables[0]
+    assert base_url_var["variable_key"] == "LLAMACPP_BASE_URL"
+    assert base_url_var["options"] == []
     assert "OPENAI_API_KEY" not in variable_keys
     assert provider.metadata["icon"] == LLAMACPP_BRAND_ICON
 

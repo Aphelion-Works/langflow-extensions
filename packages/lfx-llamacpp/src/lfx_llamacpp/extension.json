@@ -23,7 +23,7 @@
             "required": true,
             "is_secret": false,
             "is_list": false,
-            "options": ["http://127.0.0.1:8080/v1"],
+            "options": [],
             "langchain_param": "base_url",
             "base_url_suffix": "/v1",
             "component_metadata": {

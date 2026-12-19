@@ -30,7 +30,7 @@ Leave the API key empty for a server with authentication disabled. Langflow then
 
 Literal loopback (`127.0.0.1`, `localhost`, `::1`) is allowed by Langflow's connector SSRF policy. A LAN or other private host has to be listed in `LANGFLOW_SSRF_ALLOWED_HOSTS`. Do not turn SSRF protection off.
 
-Desktop's Activate button writes the first provider variable. For this package that variable is the base URL, and its initial value is `http://127.0.0.1:8080/v1`. Change it if the server is elsewhere.
+Desktop's Activate button writes the first provider variable. For this package that variable is the base URL (a text field, not a dropdown). Enter the API root, for example `http://127.0.0.1:8080/v1`, if the server is not already set via `LLAMACPP_BASE_URL`.
 
 ## Build
 
