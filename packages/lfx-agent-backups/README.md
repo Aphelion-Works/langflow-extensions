@@ -15,3 +15,6 @@ langflow-agent-backup doctor
 Provider registry JSON (non-secret) is copied separately under `providers/` when you sync. Git commits happen only when exports change. The tool never force-pushes.
 
 See [docs/agent-backups.md](../../docs/agent-backups.md).
+
+Langflow **Settings → Agent backups** (`/settings/ext/agent-backups`) is implemented in
+`contrib/langflow-desktop-agent-backups-ui/` and requires fork wiring (see README there).

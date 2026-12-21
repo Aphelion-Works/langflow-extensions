@@ -11,6 +11,7 @@ from lfx_agent_backups.cli import main
 from lfx_agent_backups.errors import BackupError
 from lfx_agent_backups.export import ExportResult
 from lfx_agent_backups.git_sync import GitSyncResult
+from lfx_agent_backups.operations import SyncOutcome
 from lfx_agent_backups.restore import RestoreResult
 
 FLOW_ID = "11111111-1111-4111-8111-111111111111"
@@ -41,18 +42,16 @@ def test_export_requires_api_key(
     assert "LANGFLOW_API_KEY" in captured.err
 
 
-@patch("lfx_agent_backups.cli.write_provider_registry")
-@patch("lfx_agent_backups.cli.Client")
-@patch("lfx_agent_backups.cli.export_flows")
+@patch("lfx_agent_backups.cli.run_export")
+@patch("lfx_agent_backups.cli.build_client")
 def test_export_command(
-    export_flows: MagicMock,
-    client_cls: MagicMock,
-    write_registry: MagicMock,
+    build_client: MagicMock,
+    run_export: MagicMock,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     dest = tmp_path / "flows"
-    export_flows.return_value = [
+    run_export.return_value = [
         ExportResult(
             flow_id=FLOW_ID,
             name="Agent",
@@ -75,23 +74,18 @@ def test_export_command(
     captured = capsys.readouterr()
     assert code == 0
     assert "created" in captured.out
-    client_cls.assert_called_once_with(
-        base_url="http://127.0.0.1:7860",
+    build_client.assert_called_once_with(
+        api_url="http://127.0.0.1:7860",
         api_key="test-key",
     )
-    export_flows.assert_called_once()
-    write_registry.assert_called_once()
+    run_export.assert_called_once()
 
 
-@patch("lfx_agent_backups.cli.write_provider_registry")
-@patch("lfx_agent_backups.cli.Client")
-@patch("lfx_agent_backups.cli.export_flows")
-@patch("lfx_agent_backups.cli.sync_repository")
+@patch("lfx_agent_backups.cli.run_sync")
+@patch("lfx_agent_backups.cli.build_client")
 def test_sync_command(
-    sync_repository: MagicMock,
-    export_flows: MagicMock,
-    client_cls: MagicMock,
-    write_registry: MagicMock,
+    build_client: MagicMock,
+    run_sync: MagicMock,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -106,9 +100,9 @@ def test_sync_command(
     registry = tmp_path / "registry.json"
     registry.write_text("{}\n", encoding="utf-8")
 
-    sync_repository.return_value = GitSyncResult(
-        committed=True,
-        message="Committed export changes.",
+    run_sync.return_value = SyncOutcome(
+        exports=[],
+        git=GitSyncResult(committed=True, message="Committed export changes."),
     )
 
     code = main(
@@ -130,24 +124,20 @@ def test_sync_command(
     captured = capsys.readouterr()
     assert code == 0
     assert "Committed export changes." in captured.out
-    export_flows.assert_called_once()
-    write_registry.assert_called_once()
-    sync_repository.assert_called_once()
-    assert sync_repository.call_args.kwargs["push"] is True
-    assert sync_repository.call_args.kwargs["branch"] == "main"
+    run_sync.assert_called_once()
 
 
-@patch("lfx_agent_backups.cli.Client")
-@patch("lfx_agent_backups.cli.restore_flows")
+@patch("lfx_agent_backups.cli.run_restore")
+@patch("lfx_agent_backups.cli.build_client")
 def test_restore_command(
-    restore_flows: MagicMock,
-    client_cls: MagicMock,
+    build_client: MagicMock,
+    run_restore: MagicMock,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     source = tmp_path / "flows"
     source.mkdir()
-    restore_flows.return_value = [
+    run_restore.return_value = [
         RestoreResult(path=source / "a.json", flow_id=FLOW_ID, status="dry-run")
     ]
 
@@ -156,8 +146,8 @@ def test_restore_command(
     captured = capsys.readouterr()
     assert code == 0
     assert "dry-run" in captured.out
-    restore_flows.assert_called_once_with(
-        client_cls.return_value,
+    run_restore.assert_called_once_with(
+        build_client.return_value,
         source=source,
         dry_run=True,
     )

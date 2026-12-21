@@ -33,9 +33,6 @@ jobs:
           python -m pip install -r requirements/desktop-pins.txt
       - name: Run release integration tests
         shell: bash
-<<<<<<< HEAD
-        run: python -m pytest -q tests/integration
-=======
         run: python -m pytest -q tests/integration
 
   agent-backups:
@@ -54,12 +51,11 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install --upgrade pip
-          python -m pip install pytest==8.4.2
+          python -m pip install pytest==8.4.2 pytest-cov==7.1.0
           python -m pip install -r requirements/desktop-pins.txt
           python -m pip install langflow-sdk==0.4.0
           python -m pip install -e packages/lfx-agent-backups
       - name: Run package tests
         shell: bash
         working-directory: packages/lfx-agent-backups
-        run: python -m pytest -q
->>>>>>> e554a07 (feat: add Langflow agent backup to Git tooling)
+        run: python -m pytest -q --cov=lfx_agent_backups --cov-fail-under=90

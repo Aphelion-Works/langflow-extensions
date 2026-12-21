@@ -10,10 +10,14 @@ readme = "README.md"
 requires-python = ">=3.10,<3.15"
 dependencies = [
     "langflow-sdk>=0.4.0,<0.5",
+    "fastapi>=0.115.0,<1",
 ]
 
 [project.scripts]
 langflow-agent-backup = "lfx_agent_backups.cli:main"
+
+[project.entry-points."langflow.extension_settings_screens"]
+agent-backups = "lfx_agent_backups.screens:collect_screens"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/lfx_agent_backups"]

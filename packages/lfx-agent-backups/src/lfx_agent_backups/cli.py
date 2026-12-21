@@ -5,17 +5,19 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-from datetime import UTC, datetime
 from pathlib import Path
 
 from langflow_sdk import Client
 
+from lfx_agent_backups.config import BackupSettings
 from lfx_agent_backups.errors import BackupError
-from lfx_agent_backups.export import export_flows, write_provider_registry
-from lfx_agent_backups.git_sync import sync_repository
-from lfx_agent_backups.restore import restore_flows
-
-DEFAULT_REGISTRY = Path.home() / ".langflow" / "custom-providers" / "registry.json"
+from lfx_agent_backups.operations import (
+    build_client,
+    default_providers_path,
+    run_export,
+    run_restore,
+    run_sync,
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -55,7 +57,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     sync.add_argument("--repo", type=Path, required=True)
     sync.add_argument("--flows-dir", type=Path, default=Path("flows"))
-    sync.add_argument("--providers", type=Path, default=DEFAULT_REGISTRY)
+    sync.add_argument("--providers", type=Path, default=default_providers_path())
     sync.add_argument("--project", default=None)
     sync.add_argument("--push", action="store_true")
     sync.add_argument("--remote", default="origin")
@@ -73,49 +75,44 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _client(args: argparse.Namespace) -> Client:
-    if not args.api_key:
-        raise BackupError(
-            "Set LANGFLOW_API_KEY or pass --api-key. "
-            "The backup tool uses the HTTP API only; it does not open the Desktop UI."
-        )
-    return Client(base_url=args.api_url, api_key=args.api_key)
+    return build_client(api_url=args.api_url, api_key=args.api_key)
 
 
 def _export(args: argparse.Namespace) -> int:
     client = _client(args)
-    results = export_flows(client, dest=args.dest, project=args.project)
-    if args.providers:
-        write_provider_registry(
-            source=args.providers, dest=args.dest / "providers" / "registry.json"
-        )
+    results = run_export(
+        client,
+        dest=args.dest,
+        project=args.project,
+        providers_source=args.providers,
+    )
     for item in results:
         print(f"{item.status}\t{item.flow_id}\t{item.name}\t{item.path}")
     return 0
 
 
 def _sync(args: argparse.Namespace) -> int:
-    repo = args.repo.resolve()
-    flows_dir = (repo / args.flows_dir).resolve()
     client = _client(args)
-    export_flows(client, dest=flows_dir, project=args.project)
-    provider_dest = repo / "providers" / "registry.json"
-    write_provider_registry(source=args.providers, dest=provider_dest)
-    stamp = datetime.now(UTC).replace(microsecond=0).isoformat()
-    result = sync_repository(
-        repo,
-        paths=[flows_dir, provider_dest],
-        message=f"backup: langflow export {stamp}",
+    settings = BackupSettings(
+        repo=str(args.repo),
+        flows_dir=str(
+            args.flows_dir.name if hasattr(args.flows_dir, "name") else args.flows_dir
+        ),
+        providers_registry=str(args.providers) if args.providers else None,
+        project=args.project,
         push=args.push,
         remote=args.remote,
         branch=args.branch,
+        api_url=args.api_url,
     )
-    print(result.message)
+    outcome = run_sync(client, settings)
+    print(outcome.git.message)
     return 0
 
 
 def _restore(args: argparse.Namespace) -> int:
     client = _client(args)
-    results = restore_flows(client, source=args.source, dry_run=args.dry_run)
+    results = run_restore(client, source=args.source, dry_run=args.dry_run)
     for item in results:
         print(f"{item.status}\t{item.flow_id}\t{item.path}")
     return 0
