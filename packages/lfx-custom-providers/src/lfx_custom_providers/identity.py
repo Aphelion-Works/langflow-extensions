@@ -52,14 +52,6 @@ def variable_keys_for(suffix: str) -> tuple[str, str]:
     return (f"LF_CUSTOM_{token}_BASE_URL", f"LF_CUSTOM_{token}_API_KEY")
 
 
-def enabled_variable_key_for(suffix: str) -> str:
-    """Langflow credential that marks a fixed-endpoint provider as configured."""
-    if not re.fullmatch(r"[0-9a-f]{8}", suffix):
-        raise IdentityError("Provider suffix must be 8 lowercase hex characters.")
-    token = suffix.upper()
-    return f"LF_CUSTOM_{token}_ENABLED"
-
-
 def suffix_from_provider_id(provider_id: str) -> str:
     match = PROVIDER_ID_RE.fullmatch(provider_id)
     if match is None:

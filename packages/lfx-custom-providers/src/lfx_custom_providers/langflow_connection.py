@@ -1,12 +1,18 @@
-"""Apply fixed ``metadata.base_url`` for bundle-registered model providers.
+"""Langflow integration hooks for custom model providers.
 
-Stock Langflow applies ``metadata.base_url`` only on the OpenRouter branch of
-``get_llm``. Custom providers registered from this extension use the same
-pattern: the URL is configured on the Custom model providers screen and must not
-appear in Settings → Model providers.
+- Apply ``metadata.base_url`` at ChatOpenAI instantiation (OpenRouter pattern).
+- Surface live-discovery failures on provider catalog rows as ``discovery_error``.
 """
 
 from __future__ import annotations
+
+from lfx_custom_providers.discovery_status import discovery_error_for
+
+
+def install_custom_provider_hooks() -> None:
+    """Install all Langflow patches used by generated provider hooks."""
+    install_metadata_base_url_hook()
+    install_discovery_error_hook()
 
 
 def install_metadata_base_url_hook() -> None:
@@ -41,3 +47,38 @@ def install_metadata_base_url_hook() -> None:
         _apply_registered_provider_connection
     )
     instantiation_module._lfx_custom_providers_base_url_hook = True
+
+
+def install_discovery_error_hook() -> None:
+    """Attach ``discovery_error`` when custom provider live discovery fails."""
+    import lfx.base.models.model_utils as model_utils_module
+    from lfx.base.models.provider_registry import is_registered
+
+    if getattr(model_utils_module, "_lfx_custom_providers_discovery_hook", False):
+        return
+
+    original_replace = model_utils_module.replace_with_live_models
+
+    def replace_with_live_models(provider_models, user_id, enabled_providers, *args, **kwargs):
+        result = original_replace(
+            provider_models, user_id, enabled_providers, *args, **kwargs
+        )
+        if not user_id:
+            return result
+        enabled = set(enabled_providers or [])
+        for provider_dict in result:
+            provider = provider_dict.get("provider")
+            if not isinstance(provider, str) or provider not in enabled:
+                continue
+            if not is_registered(provider):
+                continue
+            if provider_dict.get("models"):
+                provider_dict.pop("discovery_error", None)
+                continue
+            message = discovery_error_for(provider)
+            if message:
+                provider_dict["discovery_error"] = message
+        return result
+
+    model_utils_module.replace_with_live_models = replace_with_live_models
+    model_utils_module._lfx_custom_providers_discovery_hook = True

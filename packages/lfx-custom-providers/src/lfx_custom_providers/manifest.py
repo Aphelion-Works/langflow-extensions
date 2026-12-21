@@ -10,10 +10,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from lfx_custom_providers.identity import (
-    enabled_variable_key_for,
-    suffix_from_provider_id,
-)
+from lfx_custom_providers.identity import suffix_from_provider_id
 from lfx_custom_providers.protocol import PROTOCOL_CLAUDE, PROTOCOL_OPENAI
 from lfx_custom_providers.registry import Provider, RegistryError
 from lfx_custom_providers.urls import ensure_v1_root
@@ -50,10 +47,10 @@ def hooks_source(providers: list[Provider]) -> str:
         "",
         "from __future__ import annotations",
         "",
-        "from lfx_custom_providers.langflow_connection import install_metadata_base_url_hook",
+        "from lfx_custom_providers.langflow_connection import install_custom_provider_hooks",
         "from lfx_custom_providers.runtime import fetch_live_models, validate_credentials",
         "",
-        "install_metadata_base_url_hook()",
+        "install_custom_provider_hooks()",
         "",
     ]
     for item in providers:
@@ -148,30 +145,10 @@ def _provider_entry(item: Provider) -> dict[str, object]:
 
 
 def _settings_variables(item: Provider, suffix: str) -> list[dict[str, object]]:
-    """Variables shown in Settings → Model providers (credentials only, no base URL)."""
-    variables: list[dict[str, object]] = []
-    if item.base_url:
-        variables.append(_enablement_variable(item, suffix))
+    """Variables shown in Settings → Model providers (optional API key only)."""
     credential = _credential_variable(item, suffix)
     credential["is_" + "secret"] = True
-    variables.append(credential)
-    return variables
-
-
-def _enablement_variable(item: Provider, suffix: str) -> dict[str, object]:
-    """Required latch so Langflow treats the provider as configured after Save."""
-    return {
-        "variable_name": f"Enable {item.display_name}",
-        "variable_key": enabled_variable_key_for(suffix),
-        "description": (
-            "Confirm this provider is active. The server URL is configured on "
-            "Custom model providers."
-        ),
-        "required": True,
-        "is_secret": False,
-        "is_list": False,
-        "options": ["enabled"],
-    }
+    return [credential]
 
 
 def _credential_variable(item: Provider, suffix: str) -> dict[str, object]:
