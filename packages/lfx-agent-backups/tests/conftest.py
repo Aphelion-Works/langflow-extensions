@@ -25,7 +25,7 @@ def sample_flow(flow_id: UUID) -> Flow:
 
 
 def init_git_repo(path: Path) -> None:
-    subprocess.run(["git", "init", "-q"], cwd=path, check=True)  # nosec B603,B607
+    subprocess.run(["git", "init", "-b", "main", "-q"], cwd=path, check=True)  # nosec B603,B607
     subprocess.run(  # nosec B603,B607
         ["git", "config", "user.email", "backup@example.com"],
         cwd=path,
