@@ -120,7 +120,9 @@ def test_export_flows_filters_by_folder_id(tmp_path: Path, sample_flow: Flow) ->
     client.get_flow.assert_called_once()
 
 
-def test_export_flows_filters_by_project_name(tmp_path: Path, sample_flow: Flow) -> None:
+def test_export_flows_filters_by_project_name(
+    tmp_path: Path, sample_flow: Flow
+) -> None:
     client = MagicMock()
     client.list_flows.return_value = [
         _summary("Alpha project"),
