@@ -4,7 +4,7 @@
 
 Stock Langflow **1.13.5** only shows the credential form when a provider has a **required** variable. If every variable is optional, the UI shows **Activate** only and **Save/Replace** stays disabled until the key field changes when `required: true`.
 
-Apply this small patch to Desktop’s bundled Langflow (same files as llama.cpp’s [contrib README](../../../lfx-llamacpp/contrib/langflow-desktop-provider-ui/README.md)):
+Apply this small patch to Desktop’s bundled Langflow frontend:
 
 ## `useProviderConfiguration.ts`
 
