@@ -15,6 +15,7 @@ from lfx_agent_backups.errors import BackupError
 from lfx_agent_backups.service import BackupService
 
 FLOW_ID = UUID("11111111-1111-4111-8111-111111111111")
+PROJECT_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 
 
 def test_sync_persists_status(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -23,7 +24,11 @@ def test_sync_persists_status(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     init_git_repo(repo)
     settings_path = tmp_path / "settings.json"
     status_path = tmp_path / "status.json"
-    service = BackupService(settings_path=settings_path, status_path=status_path)
+    service = BackupService(
+        PROJECT_ID,
+        settings_path=settings_path,
+        status_path=status_path,
+    )
     service.put_settings(
         BackupSettings(
             repo=str(repo),
@@ -34,7 +39,11 @@ def test_sync_persists_status(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
 
     flow = Flow(id=FLOW_ID, name="Agent", data={"nodes": [], "edges": []})
     client = MagicMock()
-    summary = SimpleNamespace(id=FLOW_ID, name="Agent")
+    summary = SimpleNamespace(
+        id=FLOW_ID,
+        name="Agent",
+        folder_id=UUID(PROJECT_ID),
+    )
     client.list_flows.return_value = [summary]
     client.get_flow.return_value = flow
 
@@ -48,6 +57,18 @@ def test_sync_persists_status(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     assert reloaded.message == status.message
 
 
+def test_put_settings_binds_project_id(tmp_path: Path) -> None:
+    service = BackupService(
+        PROJECT_ID,
+        settings_path=tmp_path / "s.json",
+        status_path=tmp_path / "st.json",
+    )
+    saved = service.put_settings(
+        BackupSettings(repo=str(tmp_path / "repo"), api_url="http://127.0.0.1:7860")
+    )
+    assert saved.project == PROJECT_ID
+
+
 def test_restore_dry_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     repo = tmp_path / "git"
     flows = repo / "flows"
@@ -57,6 +78,7 @@ def test_restore_dry_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
         encoding="utf-8",
     )
     service = BackupService(
+        PROJECT_ID,
         settings_path=tmp_path / "settings.json",
         status_path=tmp_path / "status.json",
     )
@@ -77,6 +99,7 @@ def test_restore_dry_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
 
 def test_sync_without_settings_raises(tmp_path: Path) -> None:
     service = BackupService(
+        PROJECT_ID,
         settings_path=tmp_path / "settings.json",
         status_path=tmp_path / "status.json",
     )

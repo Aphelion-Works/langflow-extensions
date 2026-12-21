@@ -15,6 +15,11 @@ from langflow_sdk.models import Flow
 from lfx_agent_backups.api import router
 
 FLOW_ID = UUID("11111111-1111-4111-8111-111111111111")
+PROJECT_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+
+
+def _url(suffix: str = "") -> str:
+    return f"/extensions/projects/{PROJECT_ID}/agent-backups{suffix}"
 
 
 @pytest.fixture
@@ -33,13 +38,19 @@ def test_settings_round_trip(api_client: TestClient) -> None:
         "remote": "origin",
         "api_url": "http://127.0.0.1:7860",
     }
-    put = api_client.put("/extensions/agent-backups", json=payload)
+    put = api_client.put(_url(), json=payload)
     assert put.status_code == 200
-    got = api_client.get("/extensions/agent-backups")
+    got = api_client.get(_url())
     assert got.status_code == 200
     body = got.json()
     assert body["configured"] is True
+    assert body["project_id"] == PROJECT_ID
     assert body["settings"]["repo"] == payload["repo"]
+
+
+def test_invalid_project_id_returns_422(api_client: TestClient) -> None:
+    response = api_client.get("/extensions/projects/not-a-uuid/agent-backups")
+    assert response.status_code == 422
 
 
 def test_sync_endpoint(
@@ -52,7 +63,7 @@ def test_sync_endpoint(
     repo.mkdir()
     init_git_repo(repo)
     api_client.put(
-        "/extensions/agent-backups",
+        _url(),
         json={
             "repo": str(repo),
             "flows_dir": "flows",
@@ -64,23 +75,27 @@ def test_sync_endpoint(
 
     flow = Flow(id=FLOW_ID, name="Agent", data={"nodes": [], "edges": []})
     client = MagicMock()
-    summary = SimpleNamespace(id=FLOW_ID, name="Agent")
+    summary = SimpleNamespace(
+        id=FLOW_ID,
+        name="Agent",
+        folder_id=UUID(PROJECT_ID),
+    )
     client.list_flows.return_value = [summary]
     client.get_flow.return_value = flow
 
     with patch("lfx_agent_backups.service.build_client", return_value=client):
-        response = api_client.post("/extensions/agent-backups/sync")
+        response = api_client.post(_url("/sync"))
 
     assert response.status_code == 200
     body = response.json()
     assert body["ok"] is True
-    status = api_client.get("/extensions/agent-backups/status")
+    status = api_client.get(_url("/status"))
     assert status.status_code == 200
     assert status.json()["status"] is not None
 
 
 def test_sync_without_settings_returns_400(api_client: TestClient) -> None:
-    response = api_client.post("/extensions/agent-backups/sync")
+    response = api_client.post(_url("/sync"))
     assert response.status_code == 400
 
 
@@ -98,7 +113,7 @@ def test_restore_dry_run_endpoint(
         encoding="utf-8",
     )
     api_client.put(
-        "/extensions/agent-backups",
+        _url(),
         json={
             "repo": str(repo),
             "flows_dir": "flows",
@@ -109,5 +124,5 @@ def test_restore_dry_run_endpoint(
     )
     with patch("lfx_agent_backups.service.build_client", return_value=MagicMock()):
         with patch("lfx_agent_backups.service.run_restore", return_value=[]):
-            response = api_client.post("/extensions/agent-backups/restore?dry_run=true")
+            response = api_client.post(f"{_url('/restore')}?dry_run=true")
     assert response.status_code == 200

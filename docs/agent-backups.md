@@ -14,17 +14,15 @@
 
 Not backed up: credentials, chat history, memory, databases, uploaded files, or live model traffic. Re-enter credentials after restore.
 
-## Langflow settings UI
+## Per-project UI
 
-When `lfx-agent-backups` is installed into the Langflow Python environment and the
-fork frontend wiring from
+When `lfx-agent-backups` is installed and the fork wiring from
 `packages/lfx-agent-backups/contrib/langflow-desktop-agent-backups-ui/README.md`
-is applied, open **Settings → Agent backups** at:
+is applied, each **project** (folder) shows a **Git backup** panel on the flows home,
+next to the same export context as the project ZIP download. Settings are stored per
+project under `~/.langflow/agent-backups/projects/{project_id}.json`.
 
-`/settings/ext/agent-backups`
-
-The page saves sync settings, runs **Sync now**, shows the last status, and offers
-restore with dry-run plus a confirmation step before a live restore.
+API prefix: `/api/v1/extensions/projects/{project_id}/agent-backups*`.
 
 ## Setup
 

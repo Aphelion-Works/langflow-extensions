@@ -5,11 +5,13 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from uuid import UUID
 
 from lfx_agent_backups.errors import BackupError
 
 DEFAULT_SETTINGS_DIR = Path.home() / ".langflow" / "agent-backups"
 DEFAULT_SETTINGS_FILE = DEFAULT_SETTINGS_DIR / "settings.json"
+PROJECT_SETTINGS_DIR = DEFAULT_SETTINGS_DIR / "projects"
 DEFAULT_REGISTRY = Path.home() / ".langflow" / "custom-providers" / "registry.json"
 
 
@@ -35,6 +37,23 @@ class BackupSettings:
     def resolved_providers_registry(self) -> Path:
         raw = self.providers_registry or str(DEFAULT_REGISTRY)
         return Path(raw).expanduser().resolve()
+
+
+def normalize_project_id(project_id: str) -> str:
+    try:
+        return str(UUID(project_id))
+    except ValueError as exc:
+        raise BackupError("Invalid project id; expected a UUID.") from exc
+
+
+def project_settings_path(project_id: str) -> Path:
+    pid = normalize_project_id(project_id)
+    return PROJECT_SETTINGS_DIR / f"{pid}.json"
+
+
+def project_status_path(project_id: str) -> Path:
+    pid = normalize_project_id(project_id)
+    return PROJECT_SETTINGS_DIR / f"{pid}.status.json"
 
 
 def load_settings(path: Path = DEFAULT_SETTINGS_FILE) -> BackupSettings | None:

@@ -10,7 +10,6 @@ export interface AgentBackupSettings {
   repo: string;
   flows_dir: string;
   providers_registry?: string | null;
-  project?: string | null;
   push: boolean;
   remote: string;
   branch?: string | null;
@@ -19,6 +18,7 @@ export interface AgentBackupSettings {
 
 export interface AgentBackupSettingsResponse {
   configured: boolean;
+  project_id: string;
   settings: AgentBackupSettings | null;
 }
 
@@ -40,6 +40,7 @@ export interface AgentBackupStatus {
 }
 
 export interface AgentBackupStatusResponse {
+  project_id: string;
   status: AgentBackupStatus | null;
 }
 
@@ -49,43 +50,55 @@ export interface AgentBackupActionResponse {
   status: AgentBackupStatus;
 }
 
-const settingsUrl = () => `${getURL("EXTENSIONS")}/agent-backups`;
-const statusUrl = () => `${settingsUrl()}/status`;
-const syncUrl = () => `${settingsUrl()}/sync`;
-const restoreUrl = () => `${settingsUrl()}/restore`;
+const baseUrl = (projectId: string) =>
+  `${getURL("EXTENSIONS")}/projects/${projectId}/agent-backups`;
 
-export const agentBackupSettingsQueryKey = ["agentBackupSettings"] as const;
-export const agentBackupStatusQueryKey = ["agentBackupStatus"] as const;
+export const agentBackupSettingsQueryKey = (projectId: string) =>
+  ["agentBackupSettings", projectId] as const;
+
+export const agentBackupStatusQueryKey = (projectId: string) =>
+  ["agentBackupStatus", projectId] as const;
 
 export const useGetAgentBackupSettings: useQueryFunctionType<
-  undefined,
+  { projectId: string },
   AgentBackupSettingsResponse
-> = (_params, options) => {
+> = (params, options) => {
   const { query } = UseRequestProcessor();
+  const projectId = params?.projectId ?? "";
   return query(
-    agentBackupSettingsQueryKey,
+    agentBackupSettingsQueryKey(projectId),
     async () => {
-      const { data } = await api.get<AgentBackupSettingsResponse>(settingsUrl());
+      const { data } = await api.get<AgentBackupSettingsResponse>(
+        baseUrl(projectId),
+      );
       return data;
     },
-    options,
+    { ...options, enabled: Boolean(projectId) && (options?.enabled ?? true) },
   );
 };
 
 export const useSaveAgentBackupSettings: useMutationFunctionType<
-  AgentBackupSettings,
+  { projectId: string; settings: AgentBackupSettings },
   AgentBackupSettings
 > = (options) => {
   const { mutate, queryClient } = UseRequestProcessor();
   return mutate(
-    async (payload) => {
-      const { data } = await api.put<AgentBackupSettings>(settingsUrl(), payload);
+    async ({ projectId, settings }) => {
+      const { data } = await api.put<AgentBackupSettings>(
+        baseUrl(projectId),
+        settings,
+      );
       return data;
     },
     {
       ...options,
       onSuccess: (...args) => {
-        void queryClient.invalidateQueries({ queryKey: agentBackupSettingsQueryKey });
+        const projectId = args[1]?.projectId;
+        if (projectId) {
+          void queryClient.invalidateQueries({
+            queryKey: agentBackupSettingsQueryKey(projectId),
+          });
+        }
         options?.onSuccess?.(...args);
       },
     },
@@ -93,41 +106,51 @@ export const useSaveAgentBackupSettings: useMutationFunctionType<
 };
 
 export const useGetAgentBackupStatus: useQueryFunctionType<
-  undefined,
+  { projectId: string },
   AgentBackupStatusResponse
-> = (_params, options) => {
+> = (params, options) => {
   const { query } = UseRequestProcessor();
+  const projectId = params?.projectId ?? "";
   return query(
-    agentBackupStatusQueryKey,
+    agentBackupStatusQueryKey(projectId),
     async () => {
-      const { data } = await api.get<AgentBackupStatusResponse>(statusUrl());
+      const { data } = await api.get<AgentBackupStatusResponse>(
+        `${baseUrl(projectId)}/status`,
+      );
       return data;
     },
-    options,
+    { ...options, enabled: Boolean(projectId) && (options?.enabled ?? true) },
   );
 };
 
 export const useAgentBackupSync: useMutationFunctionType<
-  undefined,
+  { projectId: string },
   AgentBackupActionResponse
 > = (options) => {
   const { mutate, queryClient } = UseRequestProcessor();
   return mutate(
-    async () => {
-      const { data } = await api.post<AgentBackupActionResponse>(syncUrl());
+    async ({ projectId }) => {
+      const { data } = await api.post<AgentBackupActionResponse>(
+        `${baseUrl(projectId)}/sync`,
+      );
       return data;
     },
     {
       ...options,
       onSuccess: (...args) => {
-        void queryClient.invalidateQueries({ queryKey: agentBackupStatusQueryKey });
+        const projectId = args[1]?.projectId;
+        if (projectId) {
+          void queryClient.invalidateQueries({
+            queryKey: agentBackupStatusQueryKey(projectId),
+          });
+        }
         options?.onSuccess?.(...args);
       },
     },
   );
 };
 
-export type AgentBackupRestorePayload = { dryRun: boolean };
+export type AgentBackupRestorePayload = { projectId: string; dryRun: boolean };
 
 export const useAgentBackupRestore: useMutationFunctionType<
   AgentBackupRestorePayload,
@@ -135,16 +158,21 @@ export const useAgentBackupRestore: useMutationFunctionType<
 > = (options) => {
   const { mutate, queryClient } = UseRequestProcessor();
   return mutate(
-    async ({ dryRun }) => {
+    async ({ projectId, dryRun }) => {
       const { data } = await api.post<AgentBackupActionResponse>(
-        `${restoreUrl()}?dry_run=${dryRun ? "true" : "false"}`,
+        `${baseUrl(projectId)}/restore?dry_run=${dryRun ? "true" : "false"}`,
       );
       return data;
     },
     {
       ...options,
       onSuccess: (...args) => {
-        void queryClient.invalidateQueries({ queryKey: agentBackupStatusQueryKey });
+        const projectId = args[1]?.projectId;
+        if (projectId) {
+          void queryClient.invalidateQueries({
+            queryKey: agentBackupStatusQueryKey(projectId),
+          });
+        }
         options?.onSuccess?.(...args);
       },
     },

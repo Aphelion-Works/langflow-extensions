@@ -16,5 +16,5 @@ Provider registry JSON (non-secret) is copied separately under `providers/` when
 
 See [docs/agent-backups.md](../../docs/agent-backups.md).
 
-Langflow **Settings → Agent backups** (`/settings/ext/agent-backups`) is implemented in
-`contrib/langflow-desktop-agent-backups-ui/` and requires fork wiring (see README there).
+Per-project **Git backup** UI is in `contrib/langflow-desktop-agent-backups-ui/` (fork
+wiring in README there). There is no global Settings screen entry point.

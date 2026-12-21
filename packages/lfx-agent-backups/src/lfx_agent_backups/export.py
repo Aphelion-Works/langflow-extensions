@@ -34,8 +34,7 @@ def export_flows(
     dest.mkdir(parents=True, exist_ok=True)
     flows = client.list_flows(get_all=True, remove_example_flows=True)
     if project:
-        needle = project.casefold()
-        flows = [item for item in flows if needle in item.name.casefold()]
+        flows = [item for item in flows if _matches_project(item, project)]
     results: list[ExportResult] = []
     for summary in flows:
         flow_id = str(summary.id)
@@ -91,3 +90,16 @@ def _export_one(client: Client, *, flow_id: str, name: str, dest: Path) -> Expor
 def _safe_filename(name: str) -> str:
     cleaned = _SAFE.sub("-", name.strip()).strip("-") or "flow"
     return cleaned[:120]
+
+
+def _matches_project(summary: object, project: str) -> bool:
+    try:
+        folder_id = UUID(project)
+    except ValueError:
+        needle = project.casefold()
+        name = getattr(summary, "name", "")
+        return needle in str(name).casefold()
+    summary_folder = getattr(summary, "folder_id", None)
+    if summary_folder is None:
+        return False
+    return str(summary_folder) == str(folder_id)

@@ -16,9 +16,6 @@ dependencies = [
 [project.scripts]
 langflow-agent-backup = "lfx_agent_backups.cli:main"
 
-[project.entry-points."langflow.extension_settings_screens"]
-agent-backups = "lfx_agent_backups.screens:collect_screens"
-
 [tool.hatch.build.targets.wheel]
 packages = ["src/lfx_agent_backups"]
 

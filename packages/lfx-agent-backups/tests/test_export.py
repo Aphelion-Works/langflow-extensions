@@ -97,7 +97,30 @@ def test_export_flows_updated_when_content_differs(
     assert updated[0].status == "updated"
 
 
-def test_export_flows_filters_by_project(tmp_path: Path, sample_flow: Flow) -> None:
+def test_export_flows_filters_by_folder_id(tmp_path: Path, sample_flow: Flow) -> None:
+    client = MagicMock()
+    folder_id = UUID("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
+    client.list_flows.return_value = [
+        SimpleNamespace(
+            id=FLOW_ID,
+            name="In project",
+            folder_id=folder_id,
+        ),
+        SimpleNamespace(
+            id=UUID("22222222-2222-4222-8222-222222222222"),
+            name="Other",
+            folder_id=UUID("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"),
+        ),
+    ]
+    client.get_flow.return_value = sample_flow
+
+    results = export_flows(client, dest=tmp_path, project=str(folder_id))
+
+    assert len(results) == 1
+    client.get_flow.assert_called_once()
+
+
+def test_export_flows_filters_by_project_name(tmp_path: Path, sample_flow: Flow) -> None:
     client = MagicMock()
     client.list_flows.return_value = [
         _summary("Alpha project"),

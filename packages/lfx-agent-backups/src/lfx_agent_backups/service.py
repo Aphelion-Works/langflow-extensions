@@ -1,4 +1,4 @@
-"""Backup service for settings UI and HTTP API."""
+"""Backup service for per-project HTTP API and UI."""
 
 from __future__ import annotations
 
@@ -6,15 +6,16 @@ from dataclasses import asdict
 from pathlib import Path
 
 from lfx_agent_backups.config import (
-    DEFAULT_SETTINGS_FILE,
     BackupSettings,
     load_settings,
+    normalize_project_id,
+    project_settings_path,
+    project_status_path,
     save_settings,
 )
 from lfx_agent_backups.errors import BackupError
 from lfx_agent_backups.operations import build_client, run_restore, run_sync
 from lfx_agent_backups.status_store import (
-    DEFAULT_STATUS_FILE,
     BackupStatus,
     ExportLine,
     load_status,
@@ -24,21 +25,28 @@ from lfx_agent_backups.status_store import (
 
 
 class BackupService:
-    """Coordinates settings, status, and sync/restore operations."""
+    """Coordinates per-project settings, status, and sync/restore operations."""
 
     def __init__(
         self,
+        project_id: str,
         *,
-        settings_path: Path = DEFAULT_SETTINGS_FILE,
-        status_path: Path = DEFAULT_STATUS_FILE,
+        settings_path: Path | None = None,
+        status_path: Path | None = None,
     ) -> None:
-        self._settings_path = settings_path
-        self._status_path = status_path
+        self._project_id = normalize_project_id(project_id)
+        self._settings_path = settings_path or project_settings_path(self._project_id)
+        self._status_path = status_path or project_status_path(self._project_id)
+
+    @property
+    def project_id(self) -> str:
+        return self._project_id
 
     def get_settings(self) -> BackupSettings | None:
         return load_settings(self._settings_path)
 
     def put_settings(self, settings: BackupSettings) -> BackupSettings:
+        settings.project = self._project_id
         save_settings(settings, self._settings_path)
         return settings
 
@@ -49,6 +57,7 @@ class BackupService:
         settings = self.get_settings()
         if settings is None:
             raise BackupError("Configure a Git repository path before syncing.")
+        settings.project = self._project_id
         client = build_client(api_url=settings.api_url, api_key=api_key)
         try:
             outcome = run_sync(client, settings)

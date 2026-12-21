@@ -1,4 +1,4 @@
-"""Last backup run status for the settings UI."""
+"""Last backup run status for per-project UI and CLI."""
 
 from __future__ import annotations
 
