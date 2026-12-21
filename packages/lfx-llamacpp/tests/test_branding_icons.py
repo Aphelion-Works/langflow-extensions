@@ -15,7 +15,9 @@ from lfx_llamacpp.branding import (
 SRC = Path(__file__).resolve().parents[1] / "src" / "lfx_llamacpp"
 CONTRIB_PKG = SRC / "contrib" / "langflow-desktop-icon"
 CONTRIB_REPO = Path(__file__).resolve().parents[1] / "contrib" / "langflow-desktop-icon"
-CONTRIB_PROVIDER_UI = Path(__file__).resolve().parents[1] / "contrib" / "langflow-desktop-provider-ui"
+CONTRIB_PROVIDER_UI = (
+    Path(__file__).resolve().parents[1] / "contrib" / "langflow-desktop-provider-ui"
+)
 
 
 def test_llamacpp_brand_icon_constant():
@@ -35,8 +37,7 @@ def test_base_url_default_matches_branding_constant():
     assert base_url_var.get("combobox") is True
     assert base_url_var["options"] == [LLAMACPP_DEFAULT_BASE_URL]
     assert (
-        base_url_var["component_metadata"]["default_value"]
-        == LLAMACPP_DEFAULT_BASE_URL
+        base_url_var["component_metadata"]["default_value"] == LLAMACPP_DEFAULT_BASE_URL
     )
 
 
