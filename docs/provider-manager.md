@@ -21,8 +21,9 @@ Press **Ctrl+C** in that terminal to stop. You should see `Stopped.` on stderr a
 
 1. Open **Add** in the nav (or use **Add provider** from the home page flow).
 2. Enter a **display name** (the label you want in Langflow).
-3. Optionally enter a **base URL** (OpenAI-compatible API root, for example `http://127.0.0.1:8000/v1`). Placeholder URLs in examples are not live services; they will not answer a real chat or models request until you point at your own endpoint.
-4. Optionally enter an **auth header name**. If you leave it blank, requests use `Authorization: Bearer <secret>`. If you set a vendor header (for example `X-Fictional-Gateway-Key`), the secret is sent as a raw value on that header.
+3. Choose a **protocol**. **OpenAI-compatible** uses `/v1/chat/completions`. **Claude-compatible** uses `/v1/messages` and sends `anthropic-version` (default credential header `x-api-key`).
+4. Optionally enter a **base URL** (API root, for example `http://127.0.0.1:8000/v1`). Placeholder URLs in examples are not live services; they will not answer a real chat or models request until you point at your own endpoint.
+5. Optionally enter an **auth header name**. For OpenAI-compatible providers, blank means `Authorization: Bearer <secret>`. For Claude-compatible providers, blank means `x-api-key`. Other header names send the raw secret without a `Bearer` prefix.
 
 The registry stores only names and variable **keys**, never the secret. After you add a provider, the UI shows its stable id and two credential keys:
 
@@ -51,7 +52,7 @@ If you only saved example or fictional base URLs from docs or samples, model dis
 
 ## Edit a provider
 
-Open **Edit** on a row. You can change the **display name**, **base URL** stored in the registry, and **auth header name**. The provider id, canonical name, and `LF_CUSTOM_<HEX>_*` variable keys stay the same so saved flows keep working.
+Open **Edit** on a row. You can change the **display name**, **protocol**, **base URL** stored in the registry, and **auth header name**. The provider id, canonical name, and `LF_CUSTOM_<HEX>_*` variable keys stay the same so saved flows keep working.
 
 Editing the registry alone does not update Desktop. Use **Save** again, then restart Desktop, for changes to take effect.
 

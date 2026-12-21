@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 
 from lfx_custom_providers.identity import suffix_from_provider_id
+from lfx_custom_providers.protocol import PROTOCOL_CLAUDE, PROTOCOL_OPENAI
 from lfx_custom_providers.registry import Provider, RegistryError
 from lfx_custom_providers.urls import ensure_v1_root
 
@@ -99,6 +100,11 @@ def write_generated(
                     if item.auth_header_name
                     else {}
                 ),
+                **(
+                    {"protocol": item.protocol}
+                    if item.protocol != PROTOCOL_OPENAI
+                    else {}
+                ),
             }
             for item in providers
         ],
@@ -115,21 +121,20 @@ def _provider_entry(item: Provider) -> dict[str, object]:
         option = ensure_v1_root(item.base_url)
     else:
         option = _EXAMPLE_ROOT
+    protocol = item.protocol
     entry = {
         "name": item.canonical_name,
         "provider_id": item.id,
         "display_name": item.display_name,
         "metadata": {
+            "protocol": protocol,
             "icon": "Bot",
             "max_tokens_field_name": "max_tokens",
             "variables": [
                 {
                     "variable_name": f"Custom {suffix} base URL",
                     "variable_key": item.base_url_variable,
-                    "description": (
-                        "OpenAI-compatible API root for this provider. "
-                        "Example: http://127.0.0.1:8000/v1. The example port is not required."
-                    ),
+                    "description": _base_url_description(protocol),
                     "required": True,
                     "is_list": False,
                     "options": [option],
@@ -158,9 +163,22 @@ def _provider_entry(item: Provider) -> dict[str, object]:
     return entry
 
 
+def _base_url_description(protocol: str) -> str:
+    if protocol == PROTOCOL_CLAUDE:
+        return (
+            "Claude-compatible API root for this provider. Chat uses the "
+            "/v1/messages path. Example: http://127.0.0.1:8000/v1."
+        )
+    return (
+        "OpenAI-compatible API root for this provider. Chat uses the "
+        "/v1/chat/completions path. Example: http://127.0.0.1:8000/v1. "
+        "The example port is not required."
+    )
+
+
 def _credential_variable(item: Provider, suffix: str) -> dict[str, object]:
     header_name = item.auth_header_name
-    uses_authorization = (
+    uses_authorization = item.protocol == PROTOCOL_OPENAI and (
         not header_name or header_name.lower() == "authorization"
     )
     variable: dict[str, object] = {
@@ -189,6 +207,12 @@ def _credential_description(item: Provider, uses_authorization: bool) -> str:
         f"Read from the Langflow credential or environment variable "
         f"{item.api_key_variable}."
     )
+    if item.protocol == PROTOCOL_CLAUDE and uses_authorization is False:
+        header = item.auth_header_name or "x-api-key"
+        return (
+            f"Optional secret for the {header} header. Langflow sends "
+            f"anthropic-version on Claude-compatible requests. {env_hint}"
+        )
     if uses_authorization:
         return (
             "Optional bearer token for the Authorization header. Leave empty for a "

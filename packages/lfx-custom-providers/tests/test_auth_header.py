@@ -45,9 +45,7 @@ def test_auth_header_helpers() -> None:
     assert auth_header_value("tok", None) == "Bearer tok"
     assert auth_header_value("tok", "Authorization") == "Bearer tok"
     assert auth_header_value("tok", CUSTOM_HEADER) == "tok"
-    assert auth_headers("k", auth_header_name=CUSTOM_HEADER) == {
-        CUSTOM_HEADER: "k"
-    }
+    assert auth_headers("k", auth_header_name=CUSTOM_HEADER) == {CUSTOM_HEADER: "k"}
     assert auth_headers(None, unauthenticated=False) == {}
 
 
@@ -80,9 +78,7 @@ def test_custom_header_on_requests(
     runtime = tmp_path / "runtime.json"
     _write_runtime(runtime, registry)
     monkeypatch.setenv("LFX_CUSTOM_PROVIDERS_REGISTRY", str(runtime))
-    monkeypatch.setenv(
-        "LANGFLOW_PROVIDER_CREDENTIAL_ALLOWED_HOSTS", "http://127.0.0.1"
-    )
+    monkeypatch.setenv("LANGFLOW_PROVIDER_CREDENTIAL_ALLOWED_HOSTS", "http://127.0.0.1")
     with OpenAICompatibleServer(
         token="gw-body",
         model_ids=["gw-model"],

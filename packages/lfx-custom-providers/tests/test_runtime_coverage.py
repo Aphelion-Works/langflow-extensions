@@ -64,12 +64,10 @@ def test_authorization_value_and_iter_sse() -> None:
     assert authorization_value(None, unauthenticated=True) == "EMPTY"
     assert authorization_value(None, unauthenticated=False) is None
     assert auth_header_value("key", "X-Api-Key") == "key"
-    assert auth_headers(None, unauthenticated=True) == {
-        "Authorization": "Bearer EMPTY"
-    }
+    assert auth_headers(None, unauthenticated=True) == {"Authorization": "Bearer EMPTY"}
     lines = iter(
         [
-            "data: {\"choices\":[{\"delta\":{\"content\":\"hi\"}}]}",
+            'data: {"choices":[{"delta":{"content":"hi"}}]}',
             "data: [DONE]",
             "noise",
             "data: not-json",
@@ -228,7 +226,9 @@ def test_complete_chat_and_stream_errors(monkeypatch: pytest.MonkeyPatch) -> Non
         lambda _url: ({}, {}),
     )
     with pytest.raises(ValueError, match="HTTP 400"):
-        list(stream_chat("http://127.0.0.1:1", "m", [{"role": "user", "content": "hi"}]))
+        list(
+            stream_chat("http://127.0.0.1:1", "m", [{"role": "user", "content": "hi"}])
+        )
 
 
 def test_runtime_record_errors(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

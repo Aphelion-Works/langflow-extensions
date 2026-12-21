@@ -102,11 +102,7 @@ def mock_pip_install_only(monkeypatch: pytest.MonkeyPatch) -> None:
     real_run = subprocess.run
 
     def selective_run(command: list[str], *args: object, **kwargs: object) -> object:
-        if (
-            isinstance(command, list)
-            and len(command) >= 3
-            and command[2] == "install"
-        ):
+        if isinstance(command, list) and len(command) >= 3 and command[2] == "install":
             return MagicMock(returncode=0)
         return real_run(command, *args, **kwargs)  # type: ignore[arg-type]
 

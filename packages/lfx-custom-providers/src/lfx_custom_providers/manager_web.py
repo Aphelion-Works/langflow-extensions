@@ -15,6 +15,7 @@ from urllib.parse import parse_qsl
 from wsgiref.simple_server import WSGIServer, make_server
 
 from lfx_custom_providers.manager_service import ManagerService, default_registry_path
+from lfx_custom_providers.protocol import PROTOCOL_CLAUDE, PROTOCOL_OPENAI
 from lfx_custom_providers.registry import Registry, RegistryError
 
 _MAX_UPLOAD = 256_000
@@ -255,7 +256,7 @@ def _route(
         listing = _ok(service.list_providers())
         pending = _ok(service.pending_restart()).get("pending", False)
         rows = "".join(_row(item) for item in listing["providers"]) or (
-            "<tr><td colspan='5'>No custom providers yet.</td></tr>"
+            "<tr><td colspan='6'>No custom providers yet.</td></tr>"
         )
         banner = (
             "<p class='warn'>Providers changed since the last save. "
@@ -274,7 +275,7 @@ def _route(
                 "Providers",
                 f"{banner}<table class='table'><thead><tr>"
                 "<th>Display name</th><th>Id</th><th>Canonical name</th>"
-                "<th>Base URL</th><th></th></tr></thead><tbody>"
+                "<th>Protocol</th><th>Base URL</th><th></th></tr></thead><tbody>"
                 f"{rows}</tbody></table>{save_action}",
                 nav=nav,
             ),
@@ -297,6 +298,7 @@ def _route(
                 fields.get("display_name", ""),
                 base_url=fields.get("base_url") or None,
                 auth_header_name=fields.get("auth_header_name") or None,
+                protocol=fields.get("protocol") or None,
             )
         )
         provider = created["provider"]
@@ -319,6 +321,7 @@ def _route(
                     current.display_name,
                     current.base_url,
                     current.auth_header_name,
+                    current.protocol,
                 ),
             )
             return _layout("Edit provider", form, nav=nav), HTTPStatus.OK
@@ -330,9 +333,11 @@ def _route(
                 provider_id, fields.get("auth_header_name") or None
             )
         )
+        _ok(service.update_protocol(provider_id, fields.get("protocol") or None))
         return _layout(
             "Saved",
-            "<p>Display name, base URL, and auth header updated.</p>" + _back(),
+            "<p>Display name, base URL, protocol, and auth header updated.</p>"
+            + _back(),
             nav=nav,
         ), HTTPStatus.OK
 
@@ -445,11 +450,16 @@ def _ok(result: dict[str, Any]) -> dict[str, Any]:
 def _row(item: dict[str, Any]) -> str:
     endpoint = html.escape(item.get("base_url") or "(none stored)")
     provider_id = html.escape(item["id"])
+    protocol = item.get("protocol") or PROTOCOL_OPENAI
+    protocol_label = (
+        "Claude-compatible" if protocol == PROTOCOL_CLAUDE else "OpenAI-compatible"
+    )
     return (
         "<tr>"
         f"<td>{html.escape(item['display_name'])}</td>"
         f"<td><code>{provider_id}</code></td>"
         f"<td><code>{html.escape(item['canonical_name'])}</code></td>"
+        f"<td>{html.escape(protocol_label)}</td>"
         f"<td>{endpoint}</td>"
         f"<td class='actions'><a href='/edit/{provider_id}'>Edit</a>"
         f"<a href='/remove/{provider_id}'>Remove</a></td>"
@@ -497,12 +507,28 @@ def _form(
     )
 
 
+def _protocol_select(selected: str = PROTOCOL_OPENAI) -> str:
+    openai_selected = " selected" if selected != PROTOCOL_CLAUDE else ""
+    claude_selected = " selected" if selected == PROTOCOL_CLAUDE else ""
+    return (
+        "<div class='field'><label for='protocol'>Protocol</label>"
+        "<select id='protocol' name='protocol'>"
+        f"<option value='{PROTOCOL_OPENAI}'{openai_selected}>OpenAI-compatible</option>"
+        f"<option value='{PROTOCOL_CLAUDE}'{claude_selected}>Claude-compatible</option>"
+        "</select>"
+        "<p class='hint'>OpenAI-compatible uses /v1/chat/completions. "
+        "Claude-compatible uses /v1/messages and sends anthropic-version.</p>"
+        "</div>"
+    )
+
+
 def _add_fields() -> str:
     return (
         "<div class='field'><label for='display_name'>Display name</label>"
         "<input id='display_name' name='display_name' required maxlength='120'>"
         "</div>"
-        "<div class='field'><label for='base_url'>Base URL (optional)</label>"
+        + _protocol_select()
+        + "<div class='field'><label for='base_url'>Base URL (optional)</label>"
         "<input id='base_url' name='base_url' maxlength='500' "
         "placeholder='http://127.0.0.1:8000/v1'></div>"
         "<div class='field'><label for='auth_header_name'>Auth header (optional)</label>"
@@ -517,13 +543,17 @@ def _add_fields() -> str:
 
 
 def _edit_fields(
-    display_name: str, base_url: str | None, auth_header_name: str | None
+    display_name: str,
+    base_url: str | None,
+    auth_header_name: str | None,
+    protocol: str = PROTOCOL_OPENAI,
 ) -> str:
     return (
         "<div class='field'><label for='display_name'>Display name</label>"
         f"<input id='display_name' name='display_name' required maxlength='120' "
         f"value='{html.escape(display_name)}'></div>"
-        "<div class='field'><label for='base_url'>Base URL (optional)</label>"
+        + _protocol_select(protocol)
+        + "<div class='field'><label for='base_url'>Base URL (optional)</label>"
         f"<input id='base_url' name='base_url' maxlength='500' "
         f"value='{html.escape(base_url or '')}'></div>"
         "<div class='field'><label for='auth_header_name'>Auth header (optional)</label>"

@@ -22,6 +22,17 @@ An extension manifest must contain at least one provider. `langflow-providers bu
 
 Exports omit API keys. Base URLs are omitted unless `--include-endpoints` is passed. Import refuses ids that already exist instead of replacing them.
 
+## Protocol
+
+Each provider stores a non-secret `protocol` field:
+
+| Value | Chat path |
+|---|---|
+| `openai_compatible` (default when omitted) | `/v1/chat/completions` |
+| `claude_compatible` | `/v1/messages` |
+
+The user still configures the server API root in `LF_CUSTOM_<HEX>_BASE_URL`. Claude-compatible requests include `anthropic-version` and use `x-api-key` by default unless an `auth_header_name` override is set. Secrets stay in Langflow credentials or the matching `LF_CUSTOM_<HEX>_API_KEY` environment variable, never in the registry or export JSON.
+
 ## Runtime
 
 Discovery and chat use Langflow's SSRF-safe HTTP client. Loopback literals are allowed. Other private hosts need `LANGFLOW_SSRF_ALLOWED_HOSTS`. A key that comes from the process environment is sent only when `LANGFLOW_PROVIDER_CREDENTIAL_ALLOWED_HOSTS` allows that host. `OPENAI_API_KEY` is not read. One unreachable endpoint returns no models and leaves the other providers registered.

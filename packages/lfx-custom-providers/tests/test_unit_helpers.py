@@ -24,12 +24,15 @@ from lfx_custom_providers.packaging import (
     version_for,
 )
 from lfx_custom_providers.parsing import MAX_MODELS, parse_model_ids
+from lfx_custom_providers.protocol import PROTOCOL_CLAUDE, PROTOCOL_OPENAI
 from lfx_custom_providers.redaction import redact_text
 from lfx_custom_providers.registry import Registry
 from lfx_custom_providers.urls import (
     ApiRootError,
     chat_completions_url,
+    chat_url,
     ensure_v1_root,
+    messages_url,
     models_url,
     normalize_api_root,
 )
@@ -55,6 +58,9 @@ def test_normalize_api_root_and_urls() -> None:
     assert ensure_v1_root("http://127.0.0.1:8000/v1") == "http://127.0.0.1:8000/v1"
     assert models_url("127.0.0.1:8000").endswith("/v1/models")
     assert chat_completions_url("127.0.0.1:8000").endswith("/v1/chat/completions")
+    assert messages_url("127.0.0.1:8000").endswith("/v1/messages")
+    assert chat_url("127.0.0.1:8000", PROTOCOL_CLAUDE).endswith("/v1/messages")
+    assert chat_url("127.0.0.1:8000", PROTOCOL_OPENAI).endswith("/v1/chat/completions")
 
 
 @pytest.mark.parametrize(

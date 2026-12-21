@@ -61,6 +61,15 @@ def _parser() -> argparse.ArgumentParser:
             "variable."
         ),
     )
+    add.add_argument(
+        "--protocol",
+        choices=["openai_compatible", "claude_compatible"],
+        default=None,
+        help=(
+            "Chat wire protocol. OpenAI-compatible uses /v1/chat/completions; "
+            "Claude-compatible uses /v1/messages."
+        ),
+    )
     add.set_defaults(func=_add)
 
     listing = commands.add_parser("list", help="Show registered providers.")
@@ -139,6 +148,7 @@ def _add(args: argparse.Namespace) -> int:
         args.name,
         base_url=args.base_url,
         auth_header_name=args.auth_header_name,
+        protocol=args.protocol,
     )
     registry.save()
     print(provider.id)
@@ -152,7 +162,10 @@ def _list(args: argparse.Namespace) -> int:
         return 0
     for item in registry.providers:
         endpoint = item.base_url or "(no base URL stored)"
-        print(f"{item.id}\t{item.canonical_name}\t{item.display_name}\t{endpoint}")
+        print(
+            f"{item.id}\t{item.canonical_name}\t{item.display_name}\t"
+            f"{item.protocol}\t{endpoint}"
+        )
     return 0
 
 

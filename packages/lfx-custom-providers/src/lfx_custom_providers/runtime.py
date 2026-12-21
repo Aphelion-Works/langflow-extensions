@@ -23,8 +23,15 @@ from lfx.utils.ssrf_httpx import (
 from lfx.utils.ssrf_protection import SSRFProtectionError
 
 from lfx_custom_providers.parsing import parse_model_ids
+from lfx_custom_providers.protocol import (
+    ANTHROPIC_VERSION,
+    PROTOCOL_CLAUDE,
+    PROTOCOL_OPENAI,
+    default_auth_header_name,
+    normalize_protocol,
+)
 from lfx_custom_providers.redaction import redact_text
-from lfx_custom_providers.urls import ApiRootError, chat_completions_url, models_url
+from lfx_custom_providers.urls import ApiRootError, chat_url, models_url
 
 if TYPE_CHECKING:
     from uuid import UUID
@@ -37,6 +44,7 @@ VALIDATION_TIMEOUT_SECONDS = 10.0
 DEFAULT_CHAT_TIMEOUT_SECONDS = 60.0
 UNAUTHENTICATED_PLACEHOLDER = "EMPTY"
 DEFAULT_AUTH_HEADER_NAME = "Authorization"
+DEFAULT_CLAUDE_MAX_TOKENS = 1024
 
 
 class ProviderEndpointError(Exception):
@@ -59,6 +67,7 @@ def fetch_live_models(
             _read_variable(user_id, record["api_key_variable"]),
             timeout=DISCOVERY_TIMEOUT_SECONDS,
             auth_header_name=record.get("auth_header_name"),
+            protocol=record.get("protocol", PROTOCOL_OPENAI),
         )
     except ProviderEndpointError as exc:
         logger.debug(
@@ -107,6 +116,7 @@ def validate_credentials(
             api_key,
             timeout=VALIDATION_TIMEOUT_SECONDS,
             auth_header_name=record.get("auth_header_name"),
+            protocol=record.get("protocol", PROTOCOL_OPENAI),
         )
     except ProviderEndpointError as exc:
         raise ValueError(redact_text(str(exc))) from exc
@@ -123,6 +133,7 @@ def list_model_ids(
     *,
     timeout: float,
     auth_header_name: str | None = None,
+    protocol: str = PROTOCOL_OPENAI,
 ) -> list[str]:
     """GET the models endpoint and return exact ids."""
     try:
@@ -134,7 +145,10 @@ def list_model_ids(
         response = ssrf_safe_httpx_get(
             url,
             headers=auth_headers(
-                api_key, auth_header_name=auth_header_name, unauthenticated=False
+                api_key,
+                auth_header_name=auth_header_name,
+                unauthenticated=False,
+                protocol=protocol,
             ),
             timeout=timeout,
             follow_redirects=False,
@@ -174,13 +188,15 @@ def complete_chat(
     api_key: str | None = None,
     unauthenticated: bool = False,
     auth_header_name: str | None = None,
+    protocol: str = PROTOCOL_OPENAI,
     temperature: float | None = None,
     max_tokens: int | None = None,
     tools: list[dict[str, Any]] | None = None,
     timeout: float = DEFAULT_CHAT_TIMEOUT_SECONDS,
 ) -> dict[str, Any]:
     """POST one non-streaming chat completion and return the assistant message."""
-    url = _chat_url(api_root)
+    wire_protocol = normalize_protocol(protocol)
+    url = _chat_url(api_root, wire_protocol)
     _refuse_chat_credential(
         authorization_value(api_key, unauthenticated=unauthenticated), url
     )
@@ -191,6 +207,7 @@ def complete_chat(
         max_tokens=max_tokens,
         tools=tools,
         stream=False,
+        protocol=wire_protocol,
     )
     try:
         response = ssrf_safe_httpx_post(
@@ -199,6 +216,7 @@ def complete_chat(
                 api_key,
                 auth_header_name=auth_header_name,
                 unauthenticated=unauthenticated,
+                protocol=wire_protocol,
             ),
             json=body,
             timeout=timeout,
@@ -220,7 +238,7 @@ def complete_chat(
         raise ValueError(
             "The provider returned a chat response that is not valid JSON."
         ) from exc
-    return _assistant_message(payload)
+    return _assistant_message(payload, protocol=wire_protocol)
 
 
 def stream_chat(
@@ -231,10 +249,12 @@ def stream_chat(
     api_key: str | None = None,
     unauthenticated: bool = False,
     auth_header_name: str | None = None,
+    protocol: str = PROTOCOL_OPENAI,
     timeout: float = DEFAULT_CHAT_TIMEOUT_SECONDS,
 ) -> Iterator[str]:
     """Yield content deltas from a Server-Sent Events chat stream."""
-    url = _chat_url(api_root)
+    wire_protocol = normalize_protocol(protocol)
+    url = _chat_url(api_root, wire_protocol)
     _refuse_chat_credential(
         authorization_value(api_key, unauthenticated=unauthenticated), url
     )
@@ -245,6 +265,7 @@ def stream_chat(
         max_tokens=None,
         tools=None,
         stream=True,
+        protocol=wire_protocol,
     )
     sync_kwargs, _async_kwargs = ssrf_protected_httpx_client_kwargs_for_url(url)
     client_kwargs = dict(sync_kwargs)
@@ -254,6 +275,7 @@ def stream_chat(
         api_key,
         auth_header_name=auth_header_name,
         unauthenticated=unauthenticated,
+        protocol=wire_protocol,
     )
     try:
         with httpx.Client(**client_kwargs) as client:
@@ -267,13 +289,38 @@ def stream_chat(
                     raise ValueError(
                         f"The provider returned HTTP {response.status_code} for chat."
                     )
-                yield from iter_sse_content(response.iter_lines())
+                if wire_protocol == PROTOCOL_CLAUDE:
+                    yield from iter_claude_sse_content(response.iter_lines())
+                else:
+                    yield from iter_sse_content(response.iter_lines())
     except SSRFProtectionError as exc:
         raise ValueError(redact_text(str(exc))) from exc
     except httpx.TimeoutException as exc:
         raise ValueError("The provider chat stream timed out.") from exc
     except httpx.RequestError as exc:
         raise ValueError("The provider chat stream failed.") from exc
+
+
+def iter_claude_sse_content(lines: Iterator[str]) -> Iterator[str]:
+    """Yield text deltas from Anthropic-style ``event:`` / ``data:`` lines."""
+    for line in lines:
+        if not line.startswith("data:"):
+            continue
+        data = line[5:].strip()
+        if not data or data == "[DONE]":
+            continue
+        try:
+            payload = json.loads(data)
+        except ValueError:
+            continue
+        if not isinstance(payload, dict):
+            continue
+        if payload.get("type") == "content_block_delta":
+            delta = payload.get("delta") or {}
+            if isinstance(delta, dict):
+                text = delta.get("text")
+                if isinstance(text, str) and text:
+                    yield text
 
 
 def iter_sse_content(lines: Iterator[str]) -> Iterator[str]:
@@ -376,9 +423,11 @@ def _refuse_chat_credential(api_key: str | None, url: str) -> None:
         raise ValueError(redact_text(str(exc))) from exc
 
 
-def auth_header_value(credential: str, auth_header_name: str | None) -> str:
+def auth_header_value(
+    credential: str, auth_header_name: str | None, *, protocol: str = PROTOCOL_OPENAI
+) -> str:
     """Format the credential for the configured header."""
-    header = auth_header_name or DEFAULT_AUTH_HEADER_NAME
+    header = _resolved_auth_header_name(auth_header_name, protocol)
     if header.lower() == DEFAULT_AUTH_HEADER_NAME.lower():
         return f"Bearer {credential}"
     return credential
@@ -389,18 +438,32 @@ def auth_headers(
     *,
     auth_header_name: str | None = None,
     unauthenticated: bool = False,
+    protocol: str = PROTOCOL_OPENAI,
 ) -> dict[str, str]:
     """Build request headers for a provider credential."""
+    wire_protocol = normalize_protocol(protocol)
     token = authorization_value(api_key, unauthenticated=unauthenticated)
     if token is None:
-        return {}
-    header = auth_header_name or DEFAULT_AUTH_HEADER_NAME
-    return {header: auth_header_value(token, auth_header_name)}
+        headers: dict[str, str] = {}
+    else:
+        header = _resolved_auth_header_name(auth_header_name, wire_protocol)
+        headers = {
+            header: auth_header_value(token, auth_header_name, protocol=wire_protocol)
+        }
+    if wire_protocol == PROTOCOL_CLAUDE:
+        headers["anthropic-version"] = ANTHROPIC_VERSION
+    return headers
 
 
-def _chat_url(api_root: str) -> str:
+def _resolved_auth_header_name(auth_header_name: str | None, protocol: str) -> str:
+    if auth_header_name:
+        return auth_header_name
+    return default_auth_header_name(protocol)
+
+
+def _chat_url(api_root: str, protocol: str = PROTOCOL_OPENAI) -> str:
     try:
-        return chat_completions_url(api_root)
+        return chat_url(api_root, protocol)
     except ApiRootError as exc:
         raise ValueError(str(exc)) from exc
 
@@ -413,7 +476,16 @@ def _request_body(
     max_tokens: int | None,
     tools: list[dict[str, Any]] | None,
     stream: bool,
+    protocol: str = PROTOCOL_OPENAI,
 ) -> dict[str, Any]:
+    if normalize_protocol(protocol) == PROTOCOL_CLAUDE:
+        return _claude_request_body(
+            model=model,
+            messages=messages,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            stream=stream,
+        )
     body: dict[str, Any] = {"model": model, "messages": messages, "stream": stream}
     if temperature is not None:
         body["temperature"] = temperature
@@ -421,6 +493,40 @@ def _request_body(
         body["max_tokens"] = max_tokens
     if tools:
         body["tools"] = tools
+    return body
+
+
+def _claude_request_body(
+    *,
+    model: str,
+    messages: list[dict[str, Any]],
+    temperature: float | None,
+    max_tokens: int | None,
+    stream: bool,
+) -> dict[str, Any]:
+    system_parts: list[str] = []
+    converted: list[dict[str, Any]] = []
+    for item in messages:
+        if not isinstance(item, dict):
+            continue
+        role = item.get("role")
+        content = item.get("content")
+        if role == "system" and isinstance(content, str):
+            system_parts.append(content)
+        elif role in {"user", "assistant"} and isinstance(content, str):
+            converted.append({"role": role, "content": content})
+    body: dict[str, Any] = {
+        "model": model,
+        "messages": converted,
+        "max_tokens": max_tokens
+        if max_tokens is not None
+        else DEFAULT_CLAUDE_MAX_TOKENS,
+        "stream": stream,
+    }
+    if system_parts:
+        body["system"] = "\n".join(system_parts)
+    if temperature is not None:
+        body["temperature"] = temperature
     return body
 
 
@@ -438,9 +544,22 @@ def _raise_for_status(response: httpx.Response) -> None:
         raise ValueError(f"The provider returned HTTP {response.status_code} for chat.")
 
 
-def _assistant_message(payload: object) -> dict[str, Any]:
+def _assistant_message(
+    payload: object, *, protocol: str = PROTOCOL_OPENAI
+) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise ValueError("The provider chat response was not a JSON object.")
+    if normalize_protocol(protocol) == PROTOCOL_CLAUDE:
+        blocks = payload.get("content")
+        if not isinstance(blocks, list):
+            raise ValueError("The provider chat response did not include content.")
+        text_parts: list[str] = []
+        for block in blocks:
+            if isinstance(block, dict) and block.get("type") == "text":
+                chunk = block.get("text")
+                if isinstance(chunk, str):
+                    text_parts.append(chunk)
+        return {"role": "assistant", "content": "".join(text_parts)}
     choices = payload.get("choices")
     if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
         raise ValueError("The provider chat response did not include a choice.")

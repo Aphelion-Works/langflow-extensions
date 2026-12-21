@@ -1,8 +1,14 @@
-"""Normalize an OpenAI-compatible API root and build its request URLs."""
+"""Normalize API roots and build protocol-specific request URLs."""
 
 from __future__ import annotations
 
 from urllib.parse import urlsplit, urlunsplit
+
+from lfx_custom_providers.protocol import (
+    PROTOCOL_CLAUDE,
+    PROTOCOL_OPENAI,
+    normalize_protocol,
+)
 
 _ALLOWED_SCHEMES = frozenset({"http", "https"})
 _CREDENTIAL_QUERY_KEYS = frozenset(
@@ -84,3 +90,15 @@ def models_url(api_root: str) -> str:
 def chat_completions_url(api_root: str) -> str:
     """Return ``<v1 root>/chat/completions``."""
     return f"{ensure_v1_root(api_root)}/chat/completions"
+
+
+def messages_url(api_root: str) -> str:
+    """Return ``<v1 root>/messages`` for Claude-compatible servers."""
+    return f"{ensure_v1_root(api_root)}/messages"
+
+
+def chat_url(api_root: str, protocol: str = PROTOCOL_OPENAI) -> str:
+    """Return the chat endpoint for the configured protocol."""
+    if normalize_protocol(protocol) == PROTOCOL_CLAUDE:
+        return messages_url(api_root)
+    return chat_completions_url(api_root)

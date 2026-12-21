@@ -11,7 +11,17 @@ from lfx_custom_providers.cli import main
 
 def _seed(path: Path) -> None:
     assert (
-        main(["--config", str(path), "add", "--name", "Alpha", "--base-url", "127.0.0.1:8000"])
+        main(
+            [
+                "--config",
+                str(path),
+                "add",
+                "--name",
+                "Alpha",
+                "--base-url",
+                "127.0.0.1:8000",
+            ]
+        )
         == 0
     )
 
@@ -40,7 +50,9 @@ def test_cli_list_export_and_remove_confirm(tmp_path: Path) -> None:
     assert "base_url" in export_path.read_text(encoding="utf-8")
 
 
-def test_cli_install_and_registry_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_cli_install_and_registry_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     config = tmp_path / "registry.json"
     _seed(config)
     outdir = tmp_path / "dist"
@@ -73,7 +85,9 @@ def test_cli_install_and_registry_error(tmp_path: Path, monkeypatch: pytest.Monk
         )
         == 0
     )
-    assert main(["--config", str(config), "import", str(tmp_path / "missing.json")]) != 0
+    assert (
+        main(["--config", str(config), "import", str(tmp_path / "missing.json")]) != 0
+    )
 
     monkeypatch.setattr(
         "lfx_custom_providers.manager_web.serve",
@@ -108,7 +122,9 @@ def test_cli_install_failure(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
         lambda: interpreter,
     )
     completed = MagicMock(returncode=5)
-    monkeypatch.setattr("lfx_custom_providers.cli.subprocess.run", lambda *a, **k: completed)
+    monkeypatch.setattr(
+        "lfx_custom_providers.cli.subprocess.run", lambda *a, **k: completed
+    )
     assert (
         main(
             [

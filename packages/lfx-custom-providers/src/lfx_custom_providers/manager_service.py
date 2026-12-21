@@ -68,6 +68,7 @@ class ManagerService:
         *,
         base_url: str | None = None,
         auth_header_name: str | None = None,
+        protocol: str | None = None,
     ) -> dict[str, Any]:
         try:
             registry = self._load_registry()
@@ -75,6 +76,7 @@ class ManagerService:
                 display_name,
                 base_url=base_url,
                 auth_header_name=auth_header_name,
+                protocol=protocol,
             )
             registry.save()
             return _provider_result(provider)
@@ -106,6 +108,15 @@ class ManagerService:
         try:
             registry = self._load_registry()
             provider = registry.update_base_url(provider_id, base_url)
+            registry.save()
+            return _provider_result(provider)
+        except RegistryError as exc:
+            return error_dict(exc)
+
+    def update_protocol(self, provider_id: str, protocol: str | None) -> dict[str, Any]:
+        try:
+            registry = self._load_registry()
+            provider = registry.update_protocol(provider_id, protocol)
             registry.save()
             return _provider_result(provider)
         except RegistryError as exc:
@@ -397,7 +408,11 @@ def _validate_wheel_light(wheel: Path) -> dict[str, Any]:
                     target.write_bytes(archive.read(member))
             package_dir = root / package_prefix.rstrip("/")
             report = validate_extension(package_dir)
-            error_rows = report.errors.errors if hasattr(report.errors, "errors") else report.errors
+            error_rows = (
+                report.errors.errors
+                if hasattr(report.errors, "errors")
+                else report.errors
+            )
             return {
                 "ok": report.ok,
                 "errors": [error.message for error in error_rows],

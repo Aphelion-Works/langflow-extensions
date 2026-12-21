@@ -79,7 +79,9 @@ def test_runtime_response_and_chat_branches(
         )
 
 
-def test_complete_chat_status_and_payload_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_complete_chat_status_and_payload_errors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setattr(
         "lfx_custom_providers.runtime.ssrf_safe_httpx_post",
         lambda *a, **k: httpx.Response(401, text=""),

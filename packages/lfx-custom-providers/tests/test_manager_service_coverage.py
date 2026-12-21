@@ -129,7 +129,9 @@ def test_service_export_oserror(tmp_path: Path) -> None:
     assert not result["ok"]
 
 
-def test_install_subprocess_failure(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_install_subprocess_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     service = _service(tmp_path)
     service.add_provider("One")
     wheel = Path(service.apply_build()["wheel"])

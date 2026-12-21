@@ -24,6 +24,11 @@ from lfx_custom_providers.identity import (
     validate_display_name,
     variable_keys_for,
 )
+from lfx_custom_providers.protocol import (
+    PROTOCOL_OPENAI,
+    ProtocolError,
+    normalize_protocol,
+)
 from lfx_custom_providers.urls import ApiRootError, normalize_api_root
 
 SCHEMA_VERSION = 1
@@ -62,6 +67,7 @@ class Provider:
     base_url: str | None = None
     tool_calling: bool = False
     auth_header_name: str | None = None
+    protocol: str = PROTOCOL_OPENAI
 
     def public_dict(self, *, include_endpoints: bool) -> dict[str, Any]:
         payload: dict[str, Any] = {
@@ -81,6 +87,8 @@ class Provider:
             payload["base_url"] = self.base_url
         if self.auth_header_name:
             payload["auth_header_name"] = self.auth_header_name
+        if self.protocol != PROTOCOL_OPENAI:
+            payload["protocol"] = self.protocol
         return payload
 
 
@@ -123,6 +131,7 @@ class Registry:
         *,
         base_url: str | None = None,
         auth_header_name: str | None = None,
+        protocol: str | None = None,
     ) -> Provider:
         if len(self.providers) >= MAX_PROVIDERS:
             raise RegistryError(
@@ -134,6 +143,7 @@ class Registry:
             raise RegistryError(str(exc)) from exc
         normalized = _optional_base_url(base_url)
         header_name = _optional_auth_header_name(auth_header_name)
+        wire_protocol = _optional_protocol(protocol)
         suffix = self._unique_suffix()
         provider = Provider(
             id=provider_id_for(suffix),
@@ -144,6 +154,7 @@ class Registry:
             api_key_variable=variable_keys_for(suffix)[1],
             base_url=normalized,
             auth_header_name=header_name,
+            protocol=wire_protocol,
         )
         self._reject_key_collision(provider)
         self.providers.append(provider)
@@ -169,6 +180,7 @@ class Registry:
             base_url=current.base_url,
             tool_calling=current.tool_calling,
             auth_header_name=current.auth_header_name,
+            protocol=current.protocol,
         )
         self.providers[index] = renamed
         return renamed
@@ -187,6 +199,25 @@ class Registry:
             base_url=normalized,
             tool_calling=current.tool_calling,
             auth_header_name=current.auth_header_name,
+            protocol=current.protocol,
+        )
+        self.providers[index] = updated
+        return updated
+
+    def update_protocol(self, provider_id: str, protocol: str | None) -> Provider:
+        index = self._index(provider_id)
+        current = self.providers[index]
+        updated = Provider(
+            id=current.id,
+            canonical_name=current.canonical_name,
+            display_name=current.display_name,
+            kind=current.kind,
+            base_url_variable=current.base_url_variable,
+            api_key_variable=current.api_key_variable,
+            base_url=current.base_url,
+            tool_calling=current.tool_calling,
+            auth_header_name=current.auth_header_name,
+            protocol=_optional_protocol(protocol),
         )
         self.providers[index] = updated
         return updated
@@ -206,6 +237,7 @@ class Registry:
             base_url=current.base_url,
             tool_calling=current.tool_calling,
             auth_header_name=_optional_auth_header_name(auth_header_name),
+            protocol=current.protocol,
         )
         self.providers[index] = updated
         return updated
@@ -287,14 +319,19 @@ class Registry:
             raise RegistryError("Provider variable keys must be unique.")
 
 
+def _optional_protocol(protocol: str | None) -> str:
+    try:
+        return normalize_protocol(protocol)
+    except ProtocolError as exc:
+        raise RegistryError(str(exc)) from exc
+
+
 def _optional_auth_header_name(auth_header_name: str | None) -> str | None:
     if auth_header_name is None or not str(auth_header_name).strip():
         return None
     cleaned = str(auth_header_name).strip()
     if not _AUTH_HEADER_TOKEN.fullmatch(cleaned):
-        raise RegistryError(
-            "auth_header_name must be a valid HTTP header name token."
-        )
+        raise RegistryError("auth_header_name must be a valid HTTP header name token.")
     return cleaned
 
 
@@ -381,6 +418,7 @@ def _provider_from_row(row: object) -> Provider:
                 f"auth_header_name for {provider_id} must be a string when set."
             )
         header_name = _optional_auth_header_name(header_raw)
+    protocol = _optional_protocol(row.get("protocol"))
     return Provider(
         id=provider_id,
         canonical_name=expected_name,
@@ -391,6 +429,7 @@ def _provider_from_row(row: object) -> Provider:
         base_url=normalized,
         tool_calling=tool_calling,
         auth_header_name=header_name,
+        protocol=protocol,
     )
 
 
