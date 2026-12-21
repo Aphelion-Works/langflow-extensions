@@ -5,3 +5,4 @@ __pycache__/
 .eggs/
 packages/lfx-m0-spike/dist/
 dist/
+.coverage

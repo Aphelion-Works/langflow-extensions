@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.aphelion.langflow-agent-backup</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/ricardo.work/.langflow/.langflow-venv/bin/langflow-agent-backup</string>
+    <string>sync</string>
+    <string>--repo</string>
+    <string>/Users/ricardo.work/langflow-agent-backups</string>
+    <string>--push</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>LANGFLOW_API_URL</key>
+    <string>http://127.0.0.1:7860</string>
+  </dict>
+  <key>StartInterval</key>
+  <integer>3600</integer>
+  <key>StandardOutPath</key>
+  <string>/Users/ricardo.work/.langflow/logs/agent-backup.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/ricardo.work/.langflow/logs/agent-backup.err</string>
+</dict>
+</plist>
