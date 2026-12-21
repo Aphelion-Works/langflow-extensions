@@ -43,10 +43,7 @@ def _write_runtime(path: Path, registry: Registry) -> None:
         json.dumps(
             {
                 "schema_version": 1,
-                "providers": [
-                    _runtime_row(item)
-                    for item in registry.providers
-                ],
+                "providers": [_runtime_row(item) for item in registry.providers],
             }
         ),
         encoding="utf-8",

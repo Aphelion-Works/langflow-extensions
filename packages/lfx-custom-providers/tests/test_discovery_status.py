@@ -30,10 +30,14 @@ def test_activate_placeholder_ignored_for_api_keys() -> None:
     key = "LF_CUSTOM_AABBCCDD_API_KEY"
     assert is_activate_api_key_placeholder(key, "http://localhost:11434")
     assert not is_activate_api_key_placeholder(key, "real-secret")
-    assert not is_activate_api_key_placeholder("LF_CUSTOM_AABBCCDD_BASE_URL", "http://localhost:11434")
+    assert not is_activate_api_key_placeholder(
+        "LF_CUSTOM_AABBCCDD_BASE_URL", "http://localhost:11434"
+    )
 
 
-def test_fetch_records_discovery_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_fetch_records_discovery_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     registry = Registry(tmp_path / "registry.json")
     provider = registry.add("Alpha", base_url="http://127.0.0.1:8000/v1")
     package_dir = tmp_path / "pkg"

@@ -105,7 +105,9 @@ def install_discovery_error_hook() -> None:
 
     original_replace = model_utils_module.replace_with_live_models
 
-    def replace_with_live_models(provider_models, user_id, enabled_providers, *args, **kwargs):
+    def replace_with_live_models(
+        provider_models, user_id, enabled_providers, *args, **kwargs
+    ):
         result = original_replace(
             provider_models, user_id, enabled_providers, *args, **kwargs
         )

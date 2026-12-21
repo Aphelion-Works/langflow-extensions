@@ -89,10 +89,7 @@ def write_generated(
     (generated / "hooks.py").write_text(hooks_source(providers), encoding="utf-8")
     runtime = {
         "schema_version": 1,
-        "providers": [
-            _runtime_provider_row(item)
-            for item in providers
-        ],
+        "providers": [_runtime_provider_row(item) for item in providers],
     }
     (generated / "registry.json").write_text(
         json.dumps(runtime, indent=2, sort_keys=True) + "\n",
