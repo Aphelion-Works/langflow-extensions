@@ -160,7 +160,7 @@ def _credential_variable(item: Provider, suffix: str) -> dict[str, object]:
         "variable_name": "API Key",
         "variable_key": item.api_key_variable,
         "description": _credential_description(item, uses_authorization),
-        "required": True,
+        "required": False,
         "is_list": False,
         "options": [],
         "langchain_param": "api_key",

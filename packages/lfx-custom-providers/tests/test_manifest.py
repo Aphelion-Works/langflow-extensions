@@ -44,7 +44,7 @@ def test_manifest_hides_base_url_when_configured(tmp_path: Path) -> None:
     assert document["providers"][0]["display_name"] == provider.display_name
     keys = [item["variable_key"] for item in metadata["variables"]]
     assert keys == [provider.api_key_variable]
-    assert metadata["variables"][0]["required"] is True
+    assert metadata["variables"][0]["required"] is False
     assert metadata["variables"][0]["variable_name"] == "API Key"
     assert metadata["variables"][0]["options"] == []
     runtime = json.loads(
