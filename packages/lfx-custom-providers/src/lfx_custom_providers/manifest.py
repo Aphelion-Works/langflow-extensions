@@ -157,10 +157,10 @@ def _credential_variable(item: Provider, suffix: str) -> dict[str, object]:
         not header_name or header_name.lower() == "authorization"
     )
     variable: dict[str, object] = {
-        "variable_name": f"Custom {suffix} API key",
+        "variable_name": "API Key",
         "variable_key": item.api_key_variable,
         "description": _credential_description(item, uses_authorization),
-        "required": False,
+        "required": True,
         "is_list": False,
         "options": [],
         "langchain_param": "api_key",
@@ -190,14 +190,14 @@ def _credential_description(item: Provider, uses_authorization: bool) -> str:
         )
     if uses_authorization:
         return (
-            "Optional bearer token for the Authorization header. Leave empty for a "
-            "server with authentication disabled. This does not use OPENAI_API_KEY. "
-            + env_hint
+            "Bearer token for the Authorization header when the server requires "
+            "authentication. Optional for a local server with auth disabled. "
+            "Does not use OPENAI_API_KEY. " + env_hint
         )
     header = item.auth_header_name or "Authorization"
     return (
-        f"Optional secret sent as the {header} header. Leave empty when the server "
-        f"has authentication disabled. {env_hint}"
+        f"Secret sent as the {header} header when required. Optional for a local "
+        f"server with authentication disabled. {env_hint}"
     )
 
 

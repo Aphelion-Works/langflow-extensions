@@ -13,6 +13,52 @@ def install_custom_provider_hooks() -> None:
     """Install all Langflow patches used by generated provider hooks."""
     install_metadata_base_url_hook()
     install_discovery_error_hook()
+    install_fixed_url_configured_hook()
+
+
+def _fixed_url_provider_without_saved_key(provider: str) -> bool:
+    """True when the URL is on Custom model providers and the API key is optional."""
+    from lfx.base.models.model_metadata import MODEL_PROVIDER_METADATA
+    from lfx.base.models.provider_registry import is_api_key_optional, is_registered
+
+    if not is_registered(provider) or not is_api_key_optional(provider):
+        return False
+    meta = MODEL_PROVIDER_METADATA.get(provider, {})
+    return bool(isinstance(meta.get("base_url"), str) and meta["base_url"].strip())
+
+
+def install_fixed_url_configured_hook() -> None:
+    """Treat fixed-endpoint custom providers as configured without a stored API key."""
+    try:
+        from langflow.api.v1 import models as models_module
+    except ImportError:
+        return
+    if getattr(models_module, "_lfx_custom_providers_configured_hook", False):
+        return
+
+    original = models_module._get_enabled_providers_result
+
+    async def _get_enabled_providers_result(*args, **kwargs):
+        result = await original(*args, **kwargs)
+        status = dict(result.get("provider_status") or {})
+        enabled = set(result.get("enabled_providers") or [])
+        changed = False
+        for provider in list(status):
+            if status.get(provider):
+                continue
+            if _fixed_url_provider_without_saved_key(provider):
+                status[provider] = True
+                enabled.add(provider)
+                changed = True
+        if not changed:
+            return result
+        updated = dict(result)
+        updated["provider_status"] = status
+        updated["enabled_providers"] = sorted(enabled)
+        return updated
+
+    models_module._get_enabled_providers_result = _get_enabled_providers_result
+    models_module._lfx_custom_providers_configured_hook = True
 
 
 def install_metadata_base_url_hook() -> None:
