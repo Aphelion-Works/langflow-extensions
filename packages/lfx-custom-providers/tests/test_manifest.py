@@ -31,6 +31,25 @@ def _registry_of(count: int, directory: Path) -> Registry:
     return registry
 
 
+def test_manifest_hides_base_url_when_configured(tmp_path: Path) -> None:
+    registry = Registry(tmp_path / "registry.json")
+    provider = registry.add(
+        "Fictional Endpoint Alpha", base_url="http://127.0.0.1:8000/v1"
+    )
+    package_dir = tmp_path / "pkg"
+    write_generated(package_dir, registry.providers, version="0.1.0")
+    document = json.loads((package_dir / "extension.json").read_text(encoding="utf-8"))
+    metadata = document["providers"][0]["metadata"]
+    assert metadata["base_url"] == "http://127.0.0.1:8000/v1"
+    assert document["providers"][0]["display_name"] == provider.display_name
+    keys = [item["variable_key"] for item in metadata["variables"]]
+    assert keys == [provider.api_key_variable]
+    runtime = json.loads(
+        (package_dir / "generated" / "registry.json").read_text(encoding="utf-8")
+    )
+    assert runtime["providers"][0]["base_url"] == "http://127.0.0.1:8000/v1"
+
+
 def test_one_two_and_twenty_providers_validate(tmp_path: Path) -> None:
     for count in (1, 2, 20):
         registry = _registry_of(count, tmp_path / str(count))
@@ -81,7 +100,7 @@ def test_rename_keeps_saved_provider_identity(tmp_path: Path) -> None:
         assert metadata["provider_id"] == provider.id
         assert metadata["display_name"] == "Renamed Label"
         keys = [item["variable_key"] for item in metadata["variables"]]
-        assert keys == [provider.base_url_variable, provider.api_key_variable]
+        assert keys == [provider.api_key_variable]
     finally:
         _drop_generated_modules()
         if generated.exists():

@@ -58,7 +58,7 @@ def fetch_live_models(
     if model_type != "llm":
         return []
     record = _runtime_record(provider_id)
-    base_url = _read_variable(user_id, record["base_url_variable"])
+    base_url = _resolve_base_url(record, user_id=user_id)
     if not base_url:
         return []
     try:
@@ -100,11 +100,11 @@ def validate_credentials(
     if provider != record["canonical_name"]:
         message = "Validator was called for a different provider."
         raise ValueError(message)
-    base_url = variables.get(record["base_url_variable"], "")
-    if not isinstance(base_url, str) or not base_url.strip():
+    base_url = _resolve_base_url(record, variables=variables)
+    if not base_url:
         message = (
             f"{record['canonical_name']} base URL is required. "
-            f"Set {record['base_url_variable']} to the server API root."
+            "Set it on the Custom model providers screen and rebuild the package."
         )
         raise ValueError(message)
     api_key = variables.get(record["api_key_variable"])
@@ -367,6 +367,30 @@ def _runtime_record(provider_id: str) -> dict[str, Any]:
         if isinstance(row, dict) and row.get("id") == provider_id:
             return row
     raise ProviderEndpointError(f"Provider {provider_id} is not in the built package.")
+
+
+def _resolve_base_url(
+    record: dict[str, object],
+    *,
+    user_id: UUID | str | None = None,
+    variables: dict[str, str] | None = None,
+) -> str | None:
+    """Prefer the URL saved at build time; fall back to Langflow credentials."""
+    stored = record.get("base_url")
+    if isinstance(stored, str) and stored.strip():
+        return stored.strip()
+    key = record.get("base_url_variable")
+    if not isinstance(key, str) or not key:
+        return None
+    if variables is not None:
+        from_variables = variables.get(key, "")
+        if isinstance(from_variables, str) and from_variables.strip():
+            return from_variables.strip()
+    if user_id is not None:
+        from_db = _read_variable(user_id, key)
+        if from_db:
+            return from_db
+    return _read_variable(None, key)
 
 
 def _read_variable(user_id: UUID | str | None, key: str) -> str | None:

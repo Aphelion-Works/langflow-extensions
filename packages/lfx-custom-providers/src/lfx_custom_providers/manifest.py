@@ -15,7 +15,6 @@ from lfx_custom_providers.protocol import PROTOCOL_CLAUDE, PROTOCOL_OPENAI
 from lfx_custom_providers.registry import Provider, RegistryError
 from lfx_custom_providers.urls import ensure_v1_root
 
-_EXAMPLE_ROOT = "http://127.0.0.1:8000/v1"
 PACKAGE_VERSION = "0.1.0"
 
 
@@ -48,7 +47,10 @@ def hooks_source(providers: list[Provider]) -> str:
         "",
         "from __future__ import annotations",
         "",
+        "from lfx_custom_providers.langflow_connection import install_metadata_base_url_hook",
         "from lfx_custom_providers.runtime import fetch_live_models, validate_credentials",
+        "",
+        "install_metadata_base_url_hook()",
         "",
     ]
     for item in providers:
@@ -88,24 +90,7 @@ def write_generated(
     runtime = {
         "schema_version": 1,
         "providers": [
-            {
-                "id": item.id,
-                "canonical_name": item.canonical_name,
-                "display_name": item.display_name,
-                "base_url_variable": item.base_url_variable,
-                "api_key_variable": item.api_key_variable,
-                "tool_calling": item.tool_calling,
-                **(
-                    {"auth_header_name": item.auth_header_name}
-                    if item.auth_header_name
-                    else {}
-                ),
-                **(
-                    {"protocol": item.protocol}
-                    if item.protocol != PROTOCOL_OPENAI
-                    else {}
-                ),
-            }
+            _runtime_provider_row(item)
             for item in providers
         ],
     }
@@ -115,42 +100,41 @@ def write_generated(
     )
 
 
+def _runtime_provider_row(item: Provider) -> dict[str, object]:
+    row: dict[str, object] = {
+        "id": item.id,
+        "canonical_name": item.canonical_name,
+        "display_name": item.display_name,
+        "base_url_variable": item.base_url_variable,
+        "api_key_variable": item.api_key_variable,
+        "tool_calling": item.tool_calling,
+    }
+    if item.base_url:
+        row["base_url"] = ensure_v1_root(item.base_url)
+    if item.auth_header_name:
+        row["auth_header_name"] = item.auth_header_name
+    if item.protocol != PROTOCOL_OPENAI:
+        row["protocol"] = item.protocol
+    return row
+
+
 def _provider_entry(item: Provider) -> dict[str, object]:
     suffix = suffix_from_provider_id(item.id)
-    if item.base_url:
-        option = ensure_v1_root(item.base_url)
-    else:
-        option = _EXAMPLE_ROOT
     protocol = item.protocol
+    metadata: dict[str, object] = {
+        "protocol": protocol,
+        "icon": "Bot",
+        "max_tokens_field_name": "max_tokens",
+        "variables": [_credential_variable(item, suffix)],
+        "mapping": {"model_class": "ChatOpenAI", "model_param": "model"},
+    }
+    if item.base_url:
+        metadata["base_url"] = ensure_v1_root(item.base_url)
     entry = {
         "name": item.canonical_name,
         "provider_id": item.id,
         "display_name": item.display_name,
-        "metadata": {
-            "protocol": protocol,
-            "icon": "Bot",
-            "max_tokens_field_name": "max_tokens",
-            "variables": [
-                {
-                    "variable_name": f"Custom {suffix} base URL",
-                    "variable_key": item.base_url_variable,
-                    "description": _base_url_description(protocol),
-                    "required": True,
-                    "is_list": False,
-                    "options": [option],
-                    "langchain_param": "base_url",
-                    "base_url_suffix": "/v1",
-                    "component_metadata": {
-                        "mapping_field": f"custom_{suffix}_base_url",
-                        "required": False,
-                        "advanced": True,
-                        "info": "API root for this custom provider.",
-                    },
-                },
-                _credential_variable(item, suffix),
-            ],
-            "mapping": {"model_class": "ChatOpenAI", "model_param": "model"},
-        },
+        "metadata": metadata,
         "model_class": {"module": "langchain_openai", "attr": "ChatOpenAI"},
         "api_key_required": False,
         "live": True,
@@ -158,22 +142,8 @@ def _provider_entry(item: Provider) -> dict[str, object]:
         "validator": f"lfx_custom_providers.generated.hooks:validate_{suffix}",
     }
     variables = entry["metadata"]["variables"]
-    variables[0]["is_" + "secret"] = False
-    variables[1]["is_" + "secret"] = True
+    variables[0]["is_" + "secret"] = True
     return entry
-
-
-def _base_url_description(protocol: str) -> str:
-    if protocol == PROTOCOL_CLAUDE:
-        return (
-            "Claude-compatible API root for this provider. Chat uses the "
-            "/v1/messages path. Example: http://127.0.0.1:8000/v1."
-        )
-    return (
-        "OpenAI-compatible API root for this provider. Chat uses the "
-        "/v1/chat/completions path. Example: http://127.0.0.1:8000/v1. "
-        "The example port is not required."
-    )
 
 
 def _credential_variable(item: Provider, suffix: str) -> dict[str, object]:

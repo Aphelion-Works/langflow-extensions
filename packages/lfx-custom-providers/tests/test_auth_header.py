@@ -129,7 +129,7 @@ def test_manifest_sets_header_metadata(tmp_path: Path) -> None:
     write_generated(package_dir, registry.providers, version="0.1.0")
     document = json.loads((package_dir / "extension.json").read_text(encoding="utf-8"))
     variables = document["providers"][0]["metadata"]["variables"]
-    key_var = variables[1]
+    key_var = variables[0]
     assert key_var["header_name"] == CUSTOM_HEADER
     assert key_var["is_header"] is True
     assert provider_env_key_documented(key_var["variable_key"], key_var["description"])
