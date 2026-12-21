@@ -10,6 +10,7 @@ from lfx.base.models.model_metadata import MODEL_PROVIDER_METADATA
 from lfx.base.models.provider_registry import clear, provider_id_for
 from lfx.extension.loader import load_extension
 from lfx.extension.validate import validate_extension
+from lfx_custom_providers.identity import enabled_variable_key_for
 from lfx_custom_providers.manifest import write_generated
 from lfx_custom_providers.packaging import build_wheel, version_for
 from lfx_custom_providers.registry import Registry
@@ -42,8 +43,14 @@ def test_manifest_hides_base_url_when_configured(tmp_path: Path) -> None:
     metadata = document["providers"][0]["metadata"]
     assert metadata["base_url"] == "http://127.0.0.1:8000/v1"
     assert document["providers"][0]["display_name"] == provider.display_name
+    suffix = provider.id.rsplit(".", maxsplit=1)[-1]
     keys = [item["variable_key"] for item in metadata["variables"]]
-    assert keys == [provider.api_key_variable]
+    assert keys == [
+        enabled_variable_key_for(suffix),
+        provider.api_key_variable,
+    ]
+    assert metadata["variables"][0]["required"] is True
+    assert metadata["variables"][0]["options"] == ["enabled"]
     runtime = json.loads(
         (package_dir / "generated" / "registry.json").read_text(encoding="utf-8")
     )
@@ -99,8 +106,15 @@ def test_rename_keeps_saved_provider_identity(tmp_path: Path) -> None:
         metadata = MODEL_PROVIDER_METADATA[provider.canonical_name]
         assert metadata["provider_id"] == provider.id
         assert metadata["display_name"] == "Renamed Label"
+        suffix = provider.id.rsplit(".", maxsplit=1)[-1]
         keys = [item["variable_key"] for item in metadata["variables"]]
-        assert keys == [provider.api_key_variable]
+        if provider.base_url:
+            assert keys == [
+                enabled_variable_key_for(suffix),
+                provider.api_key_variable,
+            ]
+        else:
+            assert keys == [provider.api_key_variable]
     finally:
         _drop_generated_modules()
         if generated.exists():

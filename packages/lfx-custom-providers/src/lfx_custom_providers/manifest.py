@@ -10,7 +10,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from lfx_custom_providers.identity import suffix_from_provider_id
+from lfx_custom_providers.identity import (
+    enabled_variable_key_for,
+    suffix_from_provider_id,
+)
 from lfx_custom_providers.protocol import PROTOCOL_CLAUDE, PROTOCOL_OPENAI
 from lfx_custom_providers.registry import Provider, RegistryError
 from lfx_custom_providers.urls import ensure_v1_root
@@ -125,7 +128,7 @@ def _provider_entry(item: Provider) -> dict[str, object]:
         "protocol": protocol,
         "icon": "Bot",
         "max_tokens_field_name": "max_tokens",
-        "variables": [_credential_variable(item, suffix)],
+        "variables": _settings_variables(item, suffix),
         "mapping": {"model_class": "ChatOpenAI", "model_param": "model"},
     }
     if item.base_url:
@@ -141,9 +144,34 @@ def _provider_entry(item: Provider) -> dict[str, object]:
         "live_discovery": f"lfx_custom_providers.generated.hooks:fetch_{suffix}",
         "validator": f"lfx_custom_providers.generated.hooks:validate_{suffix}",
     }
-    variables = entry["metadata"]["variables"]
-    variables[0]["is_" + "secret"] = True
     return entry
+
+
+def _settings_variables(item: Provider, suffix: str) -> list[dict[str, object]]:
+    """Variables shown in Settings → Model providers (credentials only, no base URL)."""
+    variables: list[dict[str, object]] = []
+    if item.base_url:
+        variables.append(_enablement_variable(item, suffix))
+    credential = _credential_variable(item, suffix)
+    credential["is_" + "secret"] = True
+    variables.append(credential)
+    return variables
+
+
+def _enablement_variable(item: Provider, suffix: str) -> dict[str, object]:
+    """Required latch so Langflow treats the provider as configured after Save."""
+    return {
+        "variable_name": f"Enable {item.display_name}",
+        "variable_key": enabled_variable_key_for(suffix),
+        "description": (
+            "Confirm this provider is active. The server URL is configured on "
+            "Custom model providers."
+        ),
+        "required": True,
+        "is_secret": False,
+        "is_list": False,
+        "options": ["enabled"],
+    }
 
 
 def _credential_variable(item: Provider, suffix: str) -> dict[str, object]:

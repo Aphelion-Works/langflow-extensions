@@ -70,10 +70,11 @@ def fetch_live_models(
             protocol=record.get("protocol", PROTOCOL_OPENAI),
         )
     except ProviderEndpointError as exc:
-        logger.debug(
-            "Could not fetch models for %s: %s",
+        message = redact_text(str(exc))
+        logger.info(
+            "Live model discovery failed for %s: %s",
             record["canonical_name"],
-            redact_text(str(exc)),
+            message,
         )
         return []
     return [
@@ -120,7 +121,13 @@ def validate_credentials(
         )
     except ProviderEndpointError as exc:
         raise ValueError(redact_text(str(exc))) from exc
-    if model_name and model_ids and model_name not in model_ids:
+    if not model_ids:
+        raise ValueError(
+            f"{record['canonical_name']} returned no models from the configured "
+            "endpoint. Check that the server is running and lists models at "
+            "/v1/models."
+        )
+    if model_name and model_name not in model_ids:
         message = (
             f"Model {model_name!r} is not in the {record['canonical_name']} model list."
         )

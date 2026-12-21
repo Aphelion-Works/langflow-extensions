@@ -24,20 +24,27 @@ from lfx_custom_providers.runtime import (
 )
 
 
+def _runtime_row(item) -> dict[str, object]:
+    row: dict[str, object] = {
+        "id": item.id,
+        "canonical_name": item.canonical_name,
+        "display_name": item.display_name,
+        "base_url_variable": item.base_url_variable,
+        "api_key_variable": item.api_key_variable,
+        "tool_calling": False,
+    }
+    if item.base_url:
+        row["base_url"] = item.base_url
+    return row
+
+
 def _write_runtime(path: Path, registry: Registry) -> None:
     path.write_text(
         json.dumps(
             {
                 "schema_version": 1,
                 "providers": [
-                    {
-                        "id": item.id,
-                        "canonical_name": item.canonical_name,
-                        "display_name": item.display_name,
-                        "base_url_variable": item.base_url_variable,
-                        "api_key_variable": item.api_key_variable,
-                        "tool_calling": False,
-                    }
+                    _runtime_row(item)
                     for item in registry.providers
                 ],
             }
@@ -140,24 +147,29 @@ def test_validate_credentials_branches(
     with pytest.raises(ValueError, match="base URL is required"):
         validate_credentials(provider.id, provider.canonical_name, {})
 
+    registry.update_base_url(provider.id, "http://127.0.0.1:8000/v1")
+    _write_runtime(runtime, registry)
     monkeypatch.setattr(
         "lfx_custom_providers.runtime.list_model_ids", lambda *a, **k: ["only"]
     )
     validate_credentials(
         provider.id,
         provider.canonical_name,
-        {provider.base_url_variable: "http://127.0.0.1:8000/v1"},
+        {},
     )
     with pytest.raises(ValueError, match="not in"):
         validate_credentials(
             provider.id,
             provider.canonical_name,
-            {
-                provider.base_url_variable: "http://127.0.0.1:8000/v1",
-                provider.api_key_variable: "k",
-            },
+            {provider.api_key_variable: "k"},
             model_name="missing",
         )
+
+    monkeypatch.setattr(
+        "lfx_custom_providers.runtime.list_model_ids", lambda *a, **k: []
+    )
+    with pytest.raises(ValueError, match="returned no models"):
+        validate_credentials(provider.id, provider.canonical_name, {})
 
 
 def test_complete_chat_and_stream_errors(monkeypatch: pytest.MonkeyPatch) -> None:
