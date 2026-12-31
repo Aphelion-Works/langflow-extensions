@@ -1,4 +1,4 @@
-"""Manifest and registry checks against lfx 1.13.5."""
+"""Manifest and registry checks against lfx 1.14.1."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def _clear_provider_registry():
 
 
 def test_target_lfx_and_langchain_versions() -> None:
-    assert importlib.metadata.version("lfx") == "1.13.5"
+    assert importlib.metadata.version("lfx") == "1.14.1"
     assert importlib.metadata.version("langchain-openai") == "1.4.1"
 
 

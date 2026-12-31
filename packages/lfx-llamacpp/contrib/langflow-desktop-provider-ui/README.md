@@ -1,10 +1,10 @@
-# Langflow Desktop: llama.cpp base URL default (Ollama-style plain text)
+# Langflow: llama.cpp base URL default (Ollama-style plain text)
 
-**lfx-llamacpp** ships `options[0]` + `combobox: true` in `extension.json` so stock Desktop prefills `http://127.0.0.1:8080/v1` without rebuilding Langflow.
+**lfx-llamacpp** ships `options[0]` + `combobox: true` in `extension.json` so the 1.14.1 UI prefills `http://127.0.0.1:8080/v1` without a further frontend patch. Aphelion-Works/langflow 1.14.1 also prefills `LLAMACPP_BASE_URL` with that default.
 
-If you prefer a **plain text** field (`options: []`) with only a grey placeholder (exactly how bundled Ollama works), patch Desktop like this:
+If you prefer a **plain text** field (`options: []`) with only a grey placeholder (exactly how bundled Ollama works), patch the frontend like this:
 
-Bundled Langflow **1.13.5** treats Ollama like this:
+Langflow treats Ollama like this:
 
 - Manifest: `OLLAMA_BASE_URL` has `options: []` (plain text field).
 - UI: `getPlaceholder()` in `ProviderConfigurationForm.tsx` returns `http://localhost:11434` when the provider is Ollama and the variable name includes `url`.

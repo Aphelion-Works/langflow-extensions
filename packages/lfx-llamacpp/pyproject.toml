@@ -5,11 +5,11 @@ build-backend = "hatchling.build"
 [project]
 name = "lfx-llamacpp"
 version = "0.1.0"
-description = "llama.cpp model provider for Langflow 1.13.5. Connects to an existing llama.cpp server."
+description = "llama.cpp model provider for Langflow 1.14.1. Connects to an existing llama.cpp server."
 readme = "README.md"
 requires-python = ">=3.10,<3.15"
 dependencies = [
-    "lfx>=1.13.5,<1.14",
+    "lfx>=1.14.0.dev0,<2.0.0",
 ]
 
 [project.entry-points."langflow.extensions"]

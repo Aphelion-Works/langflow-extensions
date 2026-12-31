@@ -3,11 +3,10 @@
 Use ``LLAMACPP_BRAND_ICON`` for provider ``metadata.icon`` in ``extension.json``,
 for per-model ``icon`` in live discovery, and for any future bundle components.
 
-Langflow 1.13.5 resolves icon names through ``getNodeIcon`` (custom lazy-loaded SVGs,
-then Lucide). There is no built-in ``LlamaCpp`` entry yet; ``contrib/langflow-desktop-icon/``
-ships the MIT-licensed mark and registration snippet for a Langflow frontend add.
-Until that mapping exists in the Desktop bundle, the UI shows an empty glyph while
-the API still carries ``icon: "LlamaCpp"``.
+Langflow resolves icon names through ``getNodeIcon`` (custom lazy-loaded SVGs,
+then Lucide). Aphelion-Works/langflow 1.14.1 registers the ``LlamaCpp`` mapping.
+``contrib/langflow-desktop-icon/`` still ships the MIT-licensed mark and
+registration snippet for a Langflow frontend that does not include that mapping.
 """
 
 from __future__ import annotations

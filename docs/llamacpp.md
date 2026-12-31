@@ -4,20 +4,21 @@ Package: `packages/lfx-llamacpp`. Distribution name: `lfx-llamacpp` 0.1.0.
 
 This package is only the dedicated llama.cpp provider. It does not register generic OpenAI-compatible endpoints, and it does not depend on `lfx-m0-spike` or `lfx-agent-skills`.
 
-Target exercised on this Coding Mini:
+Target for this package is Aphelion-Works/langflow `main` `aafeb3606cc4257f61fc297f76df3b619b5513d3`:
 
 | Piece | Version |
 |---|---|
-| Langflow Desktop | 1.13.5 (`CFBundleVersion` 20261202.3731) |
-| `langflow` / `lfx` | 1.13.5 |
+| Fork Langflow / `lfx` | 1.14.1 |
 | `langchain-openai` | 1.4.1 |
-| Desktop venv | `/Users/ricardo.work/.langflow/.langflow-venv` |
+| Package `lfx` bound | `>=1.14.0.dev0,<2.0.0` |
+
+An earlier Coding Mini check installed this wheel into IBM Langflow Desktop 1.13.5. That record stays in `docs/llamacpp-smoke-checklist.md` as history. The 1.13.5 bound cannot install on the 1.14.1 fork.
 
 ## What it registers
 
 | Field | Value |
 |---|---|
-| Canonical name (shown in the Desktop provider list) | `llama.cpp` |
+| Canonical name (shown in the provider list) | `llama.cpp` |
 | `provider_id` | `local.llamacpp` |
 | `display_name` | `llama.cpp` |
 | Base URL | `LLAMACPP_BASE_URL` |
@@ -25,7 +26,7 @@ Target exercised on this Coding Mini:
 | Chat class | `ChatOpenAI` |
 | Embeddings | not registered |
 
-Desktop 1.13.5 paints the canonical `name` in Model providers. Milestone 0 showed that a provider with `variables: []` is listed and then rejected by Activate with `Provider "…" is not supported.` Activate needs a `variable_key`. This provider's first variable is the base URL, so Activate can store it. The base URL opens with default `http://127.0.0.1:8080/v1` through manifest `options[0]` and `combobox: true` (editable combobox; not a locked one-option dropdown). Core Ollama uses `options: []` plus a hardcoded Desktop placeholder for `http://localhost:11434`. That port is not required.
+The provider list paints the canonical `name`. A provider with `variables: []` is listed and then rejected by Activate with `Provider "…" is not supported.` Activate needs a `variable_key`. This provider's first variable is the base URL, so Activate can store it. The base URL opens with default `http://127.0.0.1:8080/v1` through manifest `options[0]` and `combobox: true` (editable combobox; not a locked one-option dropdown). The fork also prefills `LLAMACPP_BASE_URL` with that same default and registers the `LlamaCpp` icon. Core Ollama uses `options: []` plus a hardcoded placeholder for `http://localhost:11434`. That port is not required.
 
 ## URL and credentials
 
@@ -36,7 +37,7 @@ Desktop 1.13.5 paints the canonical `name` in Model providers. Milestone 0 showe
 - Discovery and validation call Langflow's `ssrf_safe_httpx_get` and do not follow redirects. Inference goes through `ChatOpenAI`, and lfx wraps that client with the connector SSRF transport.
 - Loopback literals are allowed by the default connector policy. Other private hosts need `LANGFLOW_SSRF_ALLOWED_HOSTS`. Do not disable SSRF protection.
 - An empty API key does not fall back to `OPENAI_API_KEY`. lfx sends `Bearer EMPTY` for an optional key that is unset. A key saved in Langflow's Model providers settings is sent as `LLAMACPP_API_KEY`.
-- A key that is present in the Desktop process environment is treated as an operator credential. lfx refuses to send it to a non-default endpoint, including `http://127.0.0.1`, unless that host is listed in `LANGFLOW_PROVIDER_CREDENTIAL_ALLOWED_HOSTS`. For a plaintext local server the entry has to include the scheme, for example `http://127.0.0.1`. Prefer storing the key in Langflow's settings instead of the process environment.
+- A key that is present in the process environment is treated as an operator credential. lfx refuses to send it to a non-default endpoint, including `http://127.0.0.1`, unless that host is listed in `LANGFLOW_PROVIDER_CREDENTIAL_ALLOWED_HOSTS`. For a plaintext local server the entry has to include the scheme, for example `http://127.0.0.1`. Prefer storing the key in Langflow's settings instead of the process environment.
 
 ## Models, chat, and tools
 
@@ -44,7 +45,7 @@ Desktop 1.13.5 paints the canonical `name` in Model providers. Milestone 0 showe
 - Discovery uses a 5 second timeout and returns no models when the server is down, so one unreachable endpoint does not fail the catalog. Validation uses a 10 second timeout and raises a redacted `ValueError`.
 - Temperature and max output tokens are the Language Model component's own fields (`max_tokens`). The provider does not add llama.cpp-specific sampler parameters.
 - The Agent component only offers models flagged `tool_calling`. Discovered chat models are flagged so a tool-capable llama.cpp model can be selected. The flag does not mean every model has a tool-aware chat template. A model without that template will not complete a tool call; that is a server/model limitation. Embeddings are not offered.
-- When discovery is down, the Desktop picker has no rows. A flow can still name a model id: `get_llm` accepts that id and does not require it to be in the live list unless a model-provider policy blocks it. Typing a new id into the picker is not a separate control in this Desktop build.
+- When discovery is down, the picker has no rows. A flow can still name a model id: `get_llm` accepts that id and does not require it to be in the live list unless a model-provider policy blocks it. Typing a new id into the picker is not a separate control in this build.
 
 ## Install and remove
 
@@ -55,25 +56,27 @@ python -m pip install build==1.6.1 hatchling==1.31.0
 python -m build --wheel --no-isolation --outdir dist
 ```
 
-Install into the Desktop venv without upgrading its pins:
+Install into the Langflow 1.14.1 environment without upgrading its pins:
 
 ```bash
-/Users/ricardo.work/.langflow/.langflow-venv/bin/python3 -m pip install --no-deps --force-reinstall dist/lfx_llamacpp-0.1.0-py3-none-any.whl
+python3 -m pip install --no-deps --force-reinstall dist/lfx_llamacpp-0.1.0-py3-none-any.whl
 ```
 
-Quit and reopen IBM Langflow Desktop (`/Applications/Langflow .app`). The backend reads the venv only at startup.
+Restart Langflow after the install. The backend reads installed extensions at startup.
 
-Remove only this package, then reopen Desktop:
+Remove only this package, then restart:
 
 ```bash
-/Users/ricardo.work/.langflow/.langflow-venv/bin/python3 -m pip uninstall -y lfx-llamacpp
+python3 -m pip uninstall -y lfx-llamacpp
 ```
 
 Uninstall does not delete `LLAMACPP_BASE_URL`, `LLAMACPP_API_KEY`, flows, or other providers. Delete those variables in Model providers if you want them gone. There is no previous 0.1.0 wheel to roll back to; uninstall is the rollback for this first release.
 
+The fork already vendors this package as a default dependency. A drop-in wheel still has to satisfy `lfx` 1.14.1.
+
 ## Tests
 
-From `packages/lfx-llamacpp`, with `lfx==1.13.5` and `langchain-openai==1.4.1` installed:
+From `packages/lfx-llamacpp`, with `lfx==1.14.1` and `langchain-openai==1.4.1` installed:
 
 ```bash
 python -m pytest -q
@@ -81,10 +84,10 @@ python -m pytest -q
 
 The tests use local mock servers only. They do not call a real llama.cpp process or a remote model.
 
-## Desktop check on this Coding Mini
+## Live check
 
-17 December 2026, about 18:37 Europe/London. The wheel was installed with `--no-deps` into `/Users/ricardo.work/.langflow/.langflow-venv`. The pins stayed at `langflow` 1.13.5, `lfx` 1.13.5, and `langchain-openai` 1.4.1. Desktop was quit and reopened. The running backend's `GET /api/v1/models` list, which is the payload the Model providers picker reads, includes `llama.cpp` (`local.llamacpp`) with `LLAMACPP_BASE_URL` and `LLAMACPP_API_KEY`. OpenAI Compatible and the other stock providers are still there. Activate was not clicked, and no provider variable was written. A live llama.cpp server was not configured, so a real generation reply is still pending. Details are in `docs/llamacpp-smoke-checklist.md`.
+AC-01 needs the native `llama.cpp` provider on the 1.14.1 fork, live `/v1/models` discovery, and a real model reply. That live reply is still pending: no llama.cpp server was configured for this update. Mock discovery, chat, streaming, and tool-call tests cover the package against `lfx` 1.14.1. Details are in `docs/llamacpp-smoke-checklist.md`.
 
 ## Not in this milestone
 
-Generic multi-provider registration, the visual provider manager, and agent Git backup are later milestones. A live llama.cpp generation check is still a manual smoke item: no llama.cpp server URL was configured for this run, so AC-01's "real model reply" stays pending until one is available. Registration on Desktop is recorded in `docs/llamacpp-smoke-checklist.md` after the install check.
+Generic multi-provider registration, the visual provider manager, and agent Git backup are later milestones. A live llama.cpp generation check is still a manual smoke item, so AC-01's "real model reply" stays pending until one is available.

@@ -31,7 +31,7 @@ def authorization_value(api_key: str | None, *, unauthenticated: bool) -> str | 
     """Return the bearer value that should be sent, or None to send no header.
 
     An unauthenticated server still receives Langflow's non-secret placeholder
-    when the call goes through ``get_llm``, because lfx 1.13.5 fills an empty
+    when the call goes through ``get_llm``, because lfx 1.14.1 fills an empty
     optional key with ``EMPTY``. Direct probes can pass ``unauthenticated``
     to reproduce that. A configured key is sent as itself. ``OPENAI_API_KEY``
     is never read here.

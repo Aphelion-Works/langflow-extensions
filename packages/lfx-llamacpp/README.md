@@ -1,6 +1,6 @@
 # lfx-llamacpp
 
-Independently installable llama.cpp provider for Langflow Desktop 1.13.5.
+Independently installable llama.cpp provider for Aphelion-Works/langflow 1.14.1 (`lfx` 1.14.1).
 
 The package registers one provider, `llama.cpp` (`provider_id` `local.llamacpp`). It talks to a llama.cpp server that is already running. It does not download GGUF models, start the server, or replace the built-in OpenAI and OpenAI Compatible providers.
 
@@ -13,8 +13,9 @@ The package registers one provider, `llama.cpp` (`provider_id` `local.llamacpp`)
 | Base URL variable | `LLAMACPP_BASE_URL` |
 | API key variable | `LLAMACPP_API_KEY` (optional) |
 | Model class | `langchain_openai.ChatOpenAI` |
+| `lfx` bound | `>=1.14.0.dev0,<2.0.0` |
 
-On Desktop 1.13.5 the Model providers list shows the canonical name. That name is `llama.cpp`, which is also the `display_name`. The stable id stays `local.llamacpp`.
+On the 1.14.1 provider list the canonical name is `llama.cpp`, which is also the `display_name`. The stable id stays `local.llamacpp`. The fork already registers the `LlamaCpp` icon and prefills `LLAMACPP_BASE_URL` with `http://127.0.0.1:8080/v1`.
 
 ## Configure
 
@@ -41,4 +42,4 @@ python -m pip install build==1.6.1 hatchling==1.31.0
 python -m build --wheel --no-isolation --outdir dist
 ```
 
-Install the wheel into Langflow Desktop's venv with `--no-deps` so the pinned `lfx`, `langflow`, and `langchain-openai` packages stay unchanged. Then quit and reopen Langflow Desktop. See `docs/llamacpp.md`.
+Install the wheel into the Langflow 1.14.1 environment with `--no-deps` so the pinned `lfx`, `langflow`, and `langchain-openai` packages stay unchanged. Then restart Langflow so the registry reloads. See `docs/llamacpp.md`.
