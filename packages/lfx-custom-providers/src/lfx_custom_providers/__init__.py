@@ -1,4 +1,4 @@
-"""Generic OpenAI-compatible provider registration for Langflow 1.13.5.
+"""Generic OpenAI-compatible provider registration for Langflow 1.14.1.
 
 Importing this package does not register providers. Registration happens when
 Langflow loads the manifest produced by ``langflow-providers build``.

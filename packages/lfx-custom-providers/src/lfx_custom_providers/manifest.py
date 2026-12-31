@@ -1,4 +1,4 @@
-"""Build a Langflow 1.13.5 provider manifest from the registry.
+"""Build a Langflow 1.14.1 provider manifest from the registry.
 
 Each provider gets its own discovery and validator callable. The generated
 module only calls fixed functions with a validated provider id. It does not

@@ -125,8 +125,26 @@ def test_packaging_metadata_and_wheel_rollback(tmp_path: Path) -> None:
     assert (outdir / "rollback" / wheel.name).is_file()
     command = install_command(Path("/tmp/python"), wheel)
     assert command[-1] == str(wheel)
-    assert package_root().name == "lfx-custom-providers"
+    root = package_root()
+    assert root.name == "lfx-custom-providers"
+    assert (root / "pyproject.toml").is_file()
+    assert (root / "src" / "lfx_custom_providers").is_dir()
     assert desktop_python().name == "python"
+
+
+def test_assemble_wheel_from_stage_without_build_frontend(tmp_path: Path) -> None:
+    from lfx_custom_providers.packaging import assemble_wheel_from_stage
+
+    stage = tmp_path / "stage"
+    package_src = stage / "src" / "lfx_custom_providers"
+    package_src.mkdir(parents=True)
+    (package_src / "__init__.py").write_text('"""pkg"""\n', encoding="utf-8")
+    (package_src / "extension.json").write_text("{}\n", encoding="utf-8")
+    outdir = tmp_path / "dist"
+    outdir.mkdir()
+    wheel = assemble_wheel_from_stage(stage, outdir, "0.1.0+r.testhash")
+    assert wheel.is_file()
+    assert wheel.name == "lfx_custom_providers-0.1.0+r.testhash-py3-none-any.whl"
 
 
 def test_manifest_document_rejects_empty(tmp_path: Path) -> None:

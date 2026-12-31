@@ -77,7 +77,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # lfx 1.13.5 resolves orjson with no fixed release for these advisories.
+          # lfx 1.14.1 still resolves orjson and pillow advisories with no fixed release.
           # They stay ignored until pip-audit reports a fix version. Any other finding fails.
           "$RUNNER_TEMP/scanners/bin/pip-audit" \
             --disable-pip \
@@ -87,6 +87,7 @@ jobs:
             --ignore-vuln PYSEC-2026-4404 \
             --ignore-vuln PYSEC-2026-4405 \
             --ignore-vuln PYSEC-2026-4406 \
+            --ignore-vuln CVE-2026-137940 \
             --requirement "$RUNNER_TEMP/requirements-audit.txt" \
             --format json \
             --output pip-audit.json

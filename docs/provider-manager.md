@@ -1,7 +1,7 @@
 # Providers page
 
-**Updated:** 19 December 2026, Europe/London.  
-**Target:** Langflow Desktop 1.13.5 (`lfx` 1.13.5).
+**Updated:** 31 December 2026, Europe/London.  
+**Target:** Aphelion-Works/langflow `main` (`lfx` 1.14.1).
 
 The **Providers** page is a small local web UI for `lfx-custom-providers`. It edits a non-secret registry, then **Save** builds a wheel and installs it into the Langflow Desktop Python environment. It does not run model inference and does not store API keys in the registry or on disk.
 
@@ -70,7 +70,7 @@ Removal does not uninstall the wheel from the venv. Run **Save** after edits if 
 
 ## Rollback
 
-Before each build, the previous wheel in `packages/lfx-custom-providers/dist/` is moved to `dist/rollback/`. To roll back, reinstall an older wheel from there with:
+Before each build, the previous wheel in the registry directory (`~/.langflow/custom-providers/dist/` for the manager, or `packages/lfx-custom-providers/dist/` for a CLI build with the default outdir) is moved to `dist/rollback/`. To roll back, reinstall an older wheel from there with:
 
 ```bash
 /Users/ricardo.work/.langflow/.langflow-venv/bin/python -m pip install --no-deps --force-reinstall /path/to/lfx_custom_providers-*.whl

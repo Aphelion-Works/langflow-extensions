@@ -9,7 +9,7 @@ description = "Register any number of OpenAI-compatible Langflow providers from 
 readme = "README.md"
 requires-python = ">=3.10,<3.15"
 dependencies = [
-    "lfx>=1.13.5,<1.14",
+    "lfx>=1.14.0.dev0,<2.0.0",
 ]
 
 [project.scripts]

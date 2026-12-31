@@ -1,4 +1,4 @@
-"""Generated manifests load on lfx 1.13.5 without touching stock providers."""
+"""Generated manifests load on lfx 1.14.1 without touching stock providers."""
 
 from __future__ import annotations
 

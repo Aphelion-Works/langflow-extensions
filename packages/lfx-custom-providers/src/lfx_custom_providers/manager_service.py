@@ -19,12 +19,11 @@ from lfx_custom_providers.packaging import (
     content_hash,
     desktop_python,
     install_command,
-    package_root,
     version_for,
 )
 from lfx_custom_providers.registry import Provider, Registry, RegistryError
 
-TARGET_LFX_VERSION = "1.13.5"
+TARGET_LFX_VERSION = "1.14.1"
 _DIST_PACKAGE = "lfx-custom-providers"
 
 
@@ -49,7 +48,7 @@ class ManagerService:
     ) -> None:
         self.registry_path = registry_path or default_registry_path()
         self.state_path = state_path or default_state_path()
-        self.outdir = outdir or package_root() / "dist"
+        self.outdir = outdir or self.registry_path.parent / "dist"
         self.source_root = source_root
 
     def list_providers(self, *, include_endpoints: bool = True) -> dict[str, Any]:
@@ -210,6 +209,8 @@ class ManagerService:
             }
         except RegistryError as exc:
             return error_dict(exc)
+        except OSError as exc:
+            return error_dict(RegistryError(str(exc)))
 
     def save_to_desktop(self, *, python: Path | None = None) -> dict[str, Any]:
         """Build the registry wheel and install it into the Desktop venv."""

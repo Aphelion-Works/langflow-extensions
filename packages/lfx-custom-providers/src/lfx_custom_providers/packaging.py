@@ -7,11 +7,13 @@ in the output directory is moved to ``rollback`` before the new file is written.
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import shutil
 import subprocess  # nosec B404
 import sys
+import zipfile
 from pathlib import Path
 
 from lfx_custom_providers.manifest import PACKAGE_VERSION, write_generated
@@ -29,7 +31,13 @@ _IGNORE = shutil.ignore_patterns(
 
 def package_root() -> Path:
     """Return the ``lfx-custom-providers`` project directory."""
-    return Path(__file__).resolve().parents[2]
+    here = Path(__file__).resolve().parent
+    for candidate in (here, *here.parents):
+        if (candidate / "pyproject.toml").is_file() and (
+            candidate / "src" / "lfx_custom_providers"
+        ).is_dir():
+            return candidate
+    return here.parents[2]
 
 
 def content_hash(registry: Registry) -> str:
@@ -65,14 +73,43 @@ def build_wheel(
     write_generated(package_dir, registry.providers, version=version)
     _rewrite_version(stage / "pyproject.toml", version)
     _preserve_previous_wheel(outdir)
+    try:
+        wheel = _build_staged_wheel(stage, outdir, version)
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+    return wheel
+
+
+def _build_staged_wheel(stage: Path, outdir: Path, version: str) -> Path:
+    """Build a wheel from a staged project tree without ``python -m build``."""
+    hatchling_error = "hatchling is not available"
+    try:
+        return _build_staged_wheel_hatchling(stage, outdir)
+    except OSError as exc:
+        hatchling_error = str(exc)
+
+    try:
+        return assemble_wheel_from_stage(stage, outdir, version)
+    except OSError as exc:
+        raise RegistryError(
+            f"Wheel build failed ({hatchling_error}). Fallback assembly also failed: {exc}"
+        ) from exc
+
+
+def _build_staged_wheel_hatchling(stage: Path, outdir: Path) -> Path:
+    import importlib.util
+
+    if importlib.util.find_spec("hatchling") is None:
+        raise OSError("hatchling is not installed")
     completed = subprocess.run(  # nosec B603
         [
             sys.executable,
             "-m",
+            "hatchling",
             "build",
-            "--wheel",
-            "--no-isolation",
-            "--outdir",
+            "--target",
+            "wheel",
+            "-d",
             str(outdir),
         ],
         cwd=stage,
@@ -80,14 +117,63 @@ def build_wheel(
         capture_output=True,
         text=True,
     )
-    shutil.rmtree(stage, ignore_errors=True)
     if completed.returncode != 0:
         detail = (completed.stderr or completed.stdout).strip()
-        raise RegistryError(f"Wheel build failed. {detail}")
+        raise OSError(detail or f"hatchling exited with status {completed.returncode}")
     wheels = sorted(outdir.glob("lfx_custom_providers-*.whl"))
     if not wheels:
-        raise RegistryError("Wheel build finished without a wheel.")
+        raise OSError("hatchling build finished without a wheel.")
     return wheels[-1]
+
+
+def _record_hash(data: bytes) -> str:
+    digest = hashlib.sha256(data).digest()
+    return "sha256=" + base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+
+
+def assemble_wheel_from_stage(stage: Path, outdir: Path, version: str) -> Path:
+    """Assemble a pure-Python wheel without the ``build`` package or hatchling."""
+    package_src = stage / "src" / "lfx_custom_providers"
+    if not package_src.is_dir():
+        msg = "Staged lfx_custom_providers package directory is missing."
+        raise OSError(msg)
+
+    dist_name = "lfx_custom_providers"
+    distribution_label = "lfx-custom-providers"
+    dist_info = f"{dist_name}-{version}.dist-info"
+    wheel_path = outdir / f"{dist_name}-{version}-py3-none-any.whl"
+
+    file_entries: list[tuple[str, bytes]] = []
+    for path in sorted(package_src.rglob("*")):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(package_src).as_posix()
+        file_entries.append((f"{dist_name}/{relative}", path.read_bytes()))
+
+    metadata = (
+        "Metadata-Version: 2.1\n"
+        f"Name: {distribution_label}\n"
+        f"Version: {version}\n"
+        "Requires-Python: >=3.10\n"
+    ).encode()
+    wheel_metadata = (
+        "Wheel-Version: 1.0\n"
+        "Generator: lfx-custom-providers\n"
+        "Root-Is-Purelib: true\n"
+        "Tag: py3-none-any\n"
+    ).encode()
+    file_entries.append((f"{dist_info}/METADATA", metadata))
+    file_entries.append((f"{dist_info}/WHEEL", wheel_metadata))
+
+    record_lines: list[str] = []
+    with zipfile.ZipFile(wheel_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for arcname, payload in file_entries:
+            archive.writestr(arcname, payload)
+            record_lines.append(f"{arcname},{_record_hash(payload)},{len(payload)}")
+        record_lines.append(f"{dist_info}/RECORD,,")
+        archive.writestr(f"{dist_info}/RECORD", "\n".join(record_lines).encode())
+
+    return wheel_path
 
 
 def install_command(python: Path, wheel: Path) -> list[str]:

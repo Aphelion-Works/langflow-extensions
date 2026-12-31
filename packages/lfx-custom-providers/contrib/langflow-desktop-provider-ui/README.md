@@ -2,7 +2,7 @@
 
 **lfx-custom-providers** registers providers with `api_key_required: false` and a single optional **API Key** field. The endpoint URL is configured on **Custom model providers**, not in Model providers.
 
-Stock Langflow **1.13.5** only shows the credential form when a provider has a **required** variable. If every variable is optional, the UI shows **Activate** only and **Save/Replace** stays disabled until the key field changes when `required: true`.
+Stock Langflow **1.13.5** only showed the credential form when a provider had a **required** variable. If every variable is optional, that UI showed **Activate** only and **Save/Replace** stayed disabled until the key field changed when `required: true`. The Aphelion fork on `lfx` 1.14.1 carries the native Model providers form; this note remains the historical Desktop patch for the older stock UI.
 
 Apply this small patch to Desktop’s bundled Langflow frontend:
 

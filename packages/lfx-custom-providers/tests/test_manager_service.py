@@ -50,6 +50,23 @@ def test_manager_crud_and_pending_restart(tmp_path: Path) -> None:
     assert removed["ok"]
 
 
+def test_default_outdir_is_registry_directory(tmp_path: Path) -> None:
+    registry = tmp_path / "registry.json"
+    service = ManagerService(registry_path=registry)
+    assert service.outdir == tmp_path / "dist"
+
+
+def test_apply_build_records_oserror(tmp_path: Path) -> None:
+    registry = tmp_path / "registry.json"
+    blocker = tmp_path / "dist"
+    blocker.write_text("not a directory", encoding="utf-8")
+    service = ManagerService(registry_path=registry, outdir=blocker)
+    service.add_provider("One")
+    built = service.apply_build()
+    assert not built["ok"]
+    assert built["error"]
+
+
 def test_import_refuses_duplicate_ids(tmp_path: Path) -> None:
     registry = tmp_path / "registry.json"
     service = ManagerService(registry_path=registry)
