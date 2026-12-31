@@ -1,0 +1,71 @@
+{
+  "$schema": "https://schemas.langflow.org/extension/v1.json",
+  "id": "lfx-llamacpp",
+  "version": "0.1.0",
+  "name": "llama.cpp",
+  "description": "Dedicated llama.cpp model provider. Connects to an existing OpenAI-compatible llama.cpp server. Does not download models or start the server.",
+  "lfx": {
+    "compat": ["1"]
+  },
+  "providers": [
+    {
+      "name": "llama.cpp",
+      "provider_id": "local.llamacpp",
+      "display_name": "llama.cpp",
+      "metadata": {
+        "icon": "LlamaCpp",
+        "max_tokens_field_name": "max_tokens",
+        "variables": [
+          {
+            "variable_name": "llama.cpp base URL",
+            "variable_key": "LLAMACPP_BASE_URL",
+            "description": "OpenAI-compatible API root of a running llama.cpp server. Example: http://127.0.0.1:8080/v1. Any http or https host, port, and path prefix is accepted.",
+            "required": true,
+            "is_secret": false,
+            "is_list": false,
+            "combobox": true,
+            "options": ["http://127.0.0.1:8080/v1"],
+            "langchain_param": "base_url",
+            "base_url_suffix": "/v1",
+            "component_metadata": {
+              "mapping_field": "llamacpp_base_url",
+              "required": false,
+              "advanced": true,
+              "default_value": "http://127.0.0.1:8080/v1",
+              "info": "API root of the llama.cpp server. Falls back to LLAMACPP_BASE_URL."
+            }
+          },
+          {
+            "variable_name": "llama.cpp API key",
+            "variable_key": "LLAMACPP_API_KEY",
+            "description": "Optional bearer token. Leave empty for a llama.cpp server with authentication disabled.",
+            "required": false,
+            "is_secret": true,
+            "is_list": false,
+            "options": [],
+            "langchain_param": "api_key",
+            "component_metadata": {
+              "mapping_field": "api_key",
+              "required": false,
+              "advanced": true,
+              "info": "Optional. Leave empty for an unauthenticated llama.cpp server. This does not use OPENAI_API_KEY."
+            }
+          }
+        ],
+        "api_docs_url": "https://github.com/ggml-org/llama.cpp/tree/master/tools/server",
+        "mapping": {
+          "model_class": "ChatOpenAI",
+          "model_param": "model"
+        }
+      },
+      "model_class": {
+        "module": "langchain_openai",
+        "attr": "ChatOpenAI"
+      },
+      "api_key_required": false,
+      "live": true,
+      "live_discovery": "lfx_llamacpp.discovery:fetch_live_llamacpp_models",
+      "validator": "lfx_llamacpp.discovery:validate_llamacpp_credentials"
+    }
+  ]
+}
