@@ -1,5 +1,5 @@
-# Desktop 1.13.5 runtime plus the scanner pins from openmaskit-connector.
-lfx==1.13.5
+# Fork 1.14.1 runtime plus the scanner pins from openmaskit-connector.
+lfx==1.14.1
 ruff==0.17.6
 bandit==1.9.4
 pip-audit==2.10.1

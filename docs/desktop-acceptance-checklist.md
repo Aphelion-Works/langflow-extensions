@@ -9,7 +9,7 @@
 | AC-01 | Install llama.cpp extension only | **Skipped** | Package on PR #5; not in this release branch stack |
 | AC-02 | Generic extension with two entries | **Partial** | Example registry in `examples/providers.example.json`; wheel build tested in CI; live picker not checked this run |
 | AC-03 | Two agents, different endpoints | **Pending** | Requires installed wheel + flow run; use `examples/flows/fictional-two-providers.flow.json` after credentials entered |
-| AC-04 | Rename in manager | **Pending** | Covered by automated rename/reimport tests on `lfx` 1.13.5; Desktop UI not exercised |
+| AC-04 | Rename in manager | **Pending** | Covered by automated rename/reimport tests on `lfx` 1.14.1; Desktop UI not exercised |
 | AC-05 | More than two entries | **Partial** | Automated tests cover 20 providers; Desktop picker not exercised |
 | AC-06 | Offline/error behavior | **Partial** | Mock server tests; one dead endpoint beside live peer |
 | AC-07 | Restart and upgrade | **Pending** | Manual restart after pip install |

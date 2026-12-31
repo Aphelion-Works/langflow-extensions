@@ -3,5 +3,8 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 .eggs/
-packages/lfx-m0-spike/dist/
 dist/
+packages/lfx-m0-spike/dist/
+packages/lfx-custom-providers/src/lfx_custom_providers/extension.json
+packages/lfx-custom-providers/src/lfx_custom_providers/generated/
+packages/lfx-custom-providers/dist/

@@ -8,6 +8,7 @@
       "kind": "openai_compatible",
       "base_url_variable": "LF_CUSTOM_0000AA01_BASE_URL",
       "api_key_variable": "LF_CUSTOM_0000AA01_API_KEY",
+      "auth_header_name": "X-Fictional-Gateway-Key",
       "base_url": "http://127.0.0.1:18001/v1",
       "capabilities": {
         "chat": true,
@@ -18,8 +19,9 @@
     {
       "id": "local.compat.0000aa02",
       "canonical_name": "Custom OpenAI 0000aa02",
-      "display_name": "Fictional Endpoint Beta",
+      "display_name": "Fictional Claude Gateway",
       "kind": "openai_compatible",
+      "protocol": "claude_compatible",
       "base_url_variable": "LF_CUSTOM_0000AA02_BASE_URL",
       "api_key_variable": "LF_CUSTOM_0000AA02_API_KEY",
       "base_url": "http://127.0.0.1:18002/v1",

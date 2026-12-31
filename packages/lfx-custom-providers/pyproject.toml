@@ -1,0 +1,38 @@
+[build-system]
+requires = ["hatchling==1.31.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lfx-custom-providers"
+version = "0.1.0"
+description = "Register any number of OpenAI-compatible Langflow providers from a local, non-secret config."
+readme = "README.md"
+requires-python = ">=3.10,<3.15"
+dependencies = [
+    "lfx>=1.14.0.dev0,<2.0.0",
+]
+
+[project.scripts]
+langflow-providers = "lfx_custom_providers.cli:main"
+
+[project.entry-points."langflow.extensions"]
+lfx-custom-providers = "lfx_custom_providers"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lfx_custom_providers"]
+include = [
+    "src/lfx_custom_providers/extension.json",
+    "src/lfx_custom_providers/generated/registry.json",
+    "src/lfx_custom_providers/**/*.py",
+]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "src/lfx_custom_providers",
+    "README.md",
+    "pyproject.toml",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
